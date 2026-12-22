@@ -7,7 +7,7 @@ import type { Mode, ResultProps } from "@/game/ui-types";
 import { versus } from "@/lib/challenge";
 import { STAKES } from "@/lib/score";
 import type { Outcome } from "@/lib/types";
-import { resultLine } from "@/game/tikku";
+import { resultLine, resultSound } from "@/game/tikku";
 import { EXAM_AT } from "@/game/world";
 import { Gauge, preventRepeatActivation, RevealDetails, signed, verdictLabels } from "./game-ui";
 import { Narrator } from "./narrator";
@@ -68,15 +68,18 @@ function ReviewGroup({ label, outcomes }: { label: string; outcomes: Outcome[] }
   );
 }
 
-export function ResultScreen({ mode, topic, result, best, isBest, challengePath, rival, onAgain, onHome }: ResultProps) {
+export function ResultScreen({ mode, topic, result, best, isBest, challengePath, rival, onReveal, onAgain, onHome }: ResultProps) {
   const { feltReady, actuallyReady, grade, larp, larpTitle, score, learned, total, banished, exam, outcomes } = result;
   const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "manual">("idle");
   const [copying, setCopying] = useState<"result" | "challenge">("result");
   const shareField = useRef<HTMLTextAreaElement>(null);
   const root = useRef<HTMLElement>(null);
 
+  const reveal = () => onReveal(resultSound(feltReady, actuallyReady));
+
   useGSAP(() => {
     const mm = gsap.matchMedia();
+    mm.add("(prefers-reduced-motion: reduce)", reveal);
     // With reduced motion the screen simply shows the result.
     mm.add("(prefers-reduced-motion: no-preference)", () => {
       const q = gsap.utils.selector(root);
@@ -85,7 +88,8 @@ export function ResultScreen({ mode, topic, result, best, isBest, challengePath,
       gsap.set(q(".result-truth, .narrator"), { opacity: 0 }); // Not autoAlpha: screen readers read the whole headline at once.
       countUp(tl, q(".gauge-claimed")[0], feltReady, 0.9, "power3.out", 0); // confident and quick
       countUp(tl, q(".gauge-proven")[0], actuallyReady, 1.6, "power1.inOut", `>+${HOLD}`); // slow, honest
-      tl.to(q(".result-truth, .narrator"), { opacity: 1, duration: 0.4 }, ">-0.1")
+      tl.call(reveal, [], ">-0.1")
+        .to(q(".result-truth, .narrator"), { opacity: 1, duration: 0.4 }, "<")
         .fromTo(q(".grade"), { autoAlpha: 0, scale: 1.7, rotate: -8 },
           { autoAlpha: 1, scale: 1, rotate: 0, duration: 0.45, ease: "back.out(2.4)" }, "<")
         .fromTo(q(".result-stats > div"), { y: 12 }, { autoAlpha: 1, y: 0, duration: 0.35, stagger: 0.07, ease: "power2.out" }, ">-0.1")

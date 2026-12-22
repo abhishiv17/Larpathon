@@ -83,7 +83,7 @@ npm run dev                  # http://localhost:3000
 
 `npm test` covers the world, scoring, model switching and security rules. `npm run check` tests the submission requirements.
 
-**Stack:** Next.js, React, TypeScript, a hand-written canvas renderer, synthesised sound, and GSAP for the result reveal. No game engine, image files in the game, or database. The answer key travels through the browser encrypted, so it can't be read or changed there.
+**Stack:** Next.js, React, TypeScript, a hand-written canvas renderer, synthesised sound with joke effects made in [ZzFX](https://github.com/KilledByAPixel/ZzFX) (MIT), and GSAP for the result reveal. No game engine, image files in the game, or database. The answer key travels through the browser encrypted, so it can't be read or changed there.
 
 ## Known limits
 

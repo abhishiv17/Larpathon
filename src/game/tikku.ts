@@ -1,3 +1,4 @@
+import type { Silly } from "./silly.ts";
 import { EXAM_AT, feelsReady, type World } from "./world.ts";
 
 /** Tikku, the narrator: what it says and how it looks. See docs/MASCOT.md for who it is. */
@@ -61,4 +62,10 @@ export function resultLine(felt: number, actual: number): Line {
   if (actual > felt + 15) return line("proud", "You knew more than you felt. Trust yourself next time.");
   if (felt > actual + 15) return line("suspicious", "I did try to tick louder.");
   return line("calm", "You felt about as ready as you were. That’s honest.");
+}
+
+/** The joke that goes with that line. */
+export function resultSound(felt: number, actual: number): Silly {
+  if (actual >= 75 || actual > felt + 15) return "tada";
+  return felt > actual + 15 ? "womp" : "boing";
 }

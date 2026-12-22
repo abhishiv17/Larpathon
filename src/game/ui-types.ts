@@ -1,3 +1,4 @@
+import type { Silly } from "./silly";
 import type { Mood } from "./tikku";
 import type { Challenge } from "@/lib/challenge";
 import type { Outcome, PipelineStats, RoundRequest, Stage, Stake } from "@/lib/types";
@@ -157,6 +158,8 @@ export type ResultProps = {
   challengePath: string | null;
   /** Daily only: the friend's score to beat. */
   rival: number | null;
+  /** The sound for the moment the truth lands. */
+  onReveal: (sound: Silly) => void;
   onAgain: () => void;
   onHome: () => void;
 };

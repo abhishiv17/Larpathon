@@ -3,7 +3,9 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { PLACES, placeAt, type StationId } from "@/game/map";
 import { finish, liveScore } from "@/game/result";
-import { play as playSound } from "@/game/sound";
+import { play as playSound, playSilly, speak, warmUp } from "@/game/sound";
+import type { Silly } from "@/game/silly";
+import { LOW_FOCUS } from "@/game/juice";
 import { fuseLeft, LINES, restingMood, type Line } from "@/game/tikku";
 import { challengePath, type Challenge } from "@/lib/challenge";
 import type { EncounterStep, HudProps, LoadingProps, Mode, RapidProps, RunResult } from "@/game/ui-types";
@@ -90,6 +92,8 @@ export function Game({ topics, daily, initialMode, challenge }: {
   const toastId = useRef(0);
   const beat = useRef(0);
   const jamSaid = useRef(0);
+  const bonked = useRef(0);
+  const drained = useRef(false);
   const ticked = useRef({ at: 0, count: 0 });
 
   useEffect(() => {
@@ -110,9 +114,12 @@ export function Game({ topics, daily, initialMode, challenge }: {
 
   const sound = (name: Parameters<typeof playSound>[0]) => playSound(name, saved.muted);
 
-  /** Tikku says it. */
-  function say({ text, mood }: Line) {
+  const joke = (name: Silly, delay = 0) => playSilly(name, saved.muted, delay);
+
+  /** Tikku says it, once any other sound has had `after` seconds to land. */
+  function say({ text, mood }: Line, after = 0) {
     setToast({ id: ++toastId.current, text, mood });
+    speak(mood, text, saved.muted, after);
   }
 
   /** One request at a time; the panel shows the error and the player can retry. */
@@ -159,6 +166,7 @@ export function Game({ topics, daily, initialMode, challenge }: {
   }
 
   async function start(mode: Mode, wanted: RoundRequest) {
+    void warmUp();
     const count = mode === "hour" ? 3 : 6;
     const req: RoundRequest =
       mode === "daily" ? { kind: "daily" } : wanted.kind === "notes" || wanted.kind === "topic" ? { ...wanted, count } : wanted;
@@ -223,6 +231,9 @@ export function Game({ topics, daily, initialMode, challenge }: {
         sound(ticked.current.count % 2 ? "tick" : "tock");
       }
     }
+    const low = run.world.focus <= LOW_FOCUS;
+    if (low && !drained.current && screen === "world") joke("uhoh", 0.3);
+    drained.current = low;
     const near = run.world.doubts.some((d) => Math.hypot(d.x - run.world.player.x, d.y - run.world.player.y) < 5);
     if (near && !panel && screen === "world" && performance.now() - beat.current > 900) {
       beat.current = performance.now();
@@ -234,32 +245,35 @@ export function Game({ topics, daily, initialMode, challenge }: {
     if (!run) return;
     if (events.includes("exam")) return void beginExam();
     if (events.includes("asleep")) {
-      sound("wrong");
-      say(run.world.sleeps === SLEEPS_ALLOWED - 1 ? LINES.asleepAgain : LINES.asleep(run.world.rules.cost.asleep));
+      joke("snore");
+      say(run.world.sleeps === SLEEPS_ALLOWED - 1 ? LINES.asleepAgain : LINES.asleep(run.world.rules.cost.asleep), 2.2);
     } else if (events.includes("touched")) {
-      sound("touched");
-      say(LINES.touched);
+      joke("boom");
+      say(LINES.touched, 0.6);
     } else if (events.includes("rush")) {
       sound("bell");
-      say(LINES.rush);
+      joke("airhorn", 0.9);
+      say(LINES.rush, 2.1);
     } else if (events.includes("alone")) {
       say(LINES.alone);
     } else if (events.includes("stopped")) {
-      sound("stopped");
-      say(LINES.stopped(run.world.rules.cost.stopped));
+      joke("whistle");
+      say(LINES.stopped(run.world.rules.cost.stopped), 1.4);
     } else if (events.includes("barked")) {
-      sound("barked");
-      say(LINES.barked);
+      joke("bark");
+      say(LINES.barked, 0.6);
     } else if (events.includes("green")) {
       sound("green");
-      say(LINES.green(run.world.wave));
+      say(LINES.green(run.world.wave), 0.3);
     } else if (events.includes("jammed")) {
+      if (performance.now() - bonked.current > 700) joke("bonk");
+      bonked.current = performance.now();
       if (performance.now() - jamSaid.current < 9000) return;
       jamSaid.current = performance.now();
-      say(LINES.jammed);
+      say(LINES.jammed, 0.3);
     } else if (events.includes("ping")) {
       sound("ping");
-      say(LINES.ping(Math.random()));
+      say(LINES.ping(Math.random()), 0.25);
     }
   }
 
@@ -532,7 +546,7 @@ export function Game({ topics, daily, initialMode, challenge }: {
     );
   if (screen === "result" && result)
     return (
-      <ResultScreen mode={run.mode} topic={run.round.title} result={result.run} best={result.best} isBest={result.isBest}
+      <ResultScreen mode={run.mode} topic={run.round.title} result={result.run} best={result.best} isBest={result.isBest} onReveal={joke}
         challengePath={run.mode === "daily" ? challengePath(daily.day, result.run.score) : null}
         rival={run.mode === "daily" && challenge && challenge !== "over" ? challenge.score : null}
         onAgain={() => request && start(request.mode, request.request)} onHome={home} />
