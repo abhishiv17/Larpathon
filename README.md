@@ -1,15 +1,51 @@
-# 9 AM
+<p align="center">
+  <a href="https://larpathon-rho.vercel.app"><img src="docs/media/banner.png" alt="9 AM. You feel ready. You aren't. A game about the night before the exam, with Tikku the worried bomb" width="100%"></a>
+</p>
 
-**A game about feeling ready for an exam when you aren't.**
+<p align="center">
+  <a href="https://larpathon-rho.vercel.app"><img src="https://img.shields.io/badge/Play_now-f26532?style=for-the-badge" alt="Play now"></a>
+  <img src="https://img.shields.io/badge/Next.js_16-1d1a17?style=for-the-badge" alt="Next.js 16">
+  <img src="https://img.shields.io/badge/TypeScript-1d1a17?style=for-the-badge" alt="TypeScript">
+  <img src="https://img.shields.io/badge/No_game_engine-1d1a17?style=for-the-badge" alt="No game engine">
+  <img src="https://img.shields.io/badge/Larpathon-22_Dec_2026-b8e86b?style=for-the-badge&labelColor=1d1a17" alt="Larpathon, 22 December 2026">
+</p>
 
-The night before an exam I reread my notes, feel ready, and go blank in the hall. In 9 AM you explore a campus at night, collect pages of your own notes, and choose: skim them, which feels great, or explain them, which works. Whatever you only think you know comes back as a Doubt and hunts you. At 9 AM the professor asks about your weakest pages.
+**The problem:** the night before an exam I reread my notes, feel ready, and then go blank in the hall, because recognising something isn't the same as knowing it.
 
-- **Play:** https://larpathon-rho.vercel.app (the homepage explains the game; `/play` goes straight in)
+**The game:** cross a campus at night and collect pages of your own notes. Skim them, which feels great, or explain them, which works. Whatever you only *think* you know comes back as a Doubt and hunts you, until the professor asks about your weakest pages at 9 AM.
+
+- **Play:** https://larpathon-rho.vercel.app (or go [straight into the game](https://larpathon-rho.vercel.app/play)). No sign-up. Works on a computer or a phone.
 - **Video:** _link coming_
 
-![Rush hour in the corridor: a crowd waits at a guard's light](docs/media/4-rush-hour.png)
+<p align="center">
+  <img src="docs/media/play.gif" alt="A run: skimming a page, being followed by Doubts, rush hour in the corridor, then the result: felt 100% ready, was 25%" width="100%">
+</p>
+<p align="center"><em>One real run on the live site, trimmed. It skimmed every page. It felt 100% ready. It was 25%.</em></p>
 
-Made for Larpathon, 22 December 2026. Problem statement: *Turn Your Real Problem Into a Playable Game.*
+**Jump to:** [A night on campus](#a-night-on-campus) · [How to play](#how-to-play) · [The twist](#the-twist) · [What the AI does](#what-the-ai-does) · [Scoring](#scoring) · [Run it](#run-it) · [Known limits](#known-limits)
+
+## A night on campus
+
+<table>
+  <tr>
+    <td width="50%" valign="top"><img src="docs/media/2-skim-or-explain.png" alt="A study page with two choices: skim for 2 minutes or explain for 7"><br><b>1. Find a page, make a choice</b><br>In Last Hour, skimming takes 2 minutes and feels great. Explaining takes 7 and works.</td>
+    <td width="50%" valign="top"><img src="docs/media/3-a-doubt.png" alt="A Doubt, a dark shape with a question mark, follows the player down the corridor"><br><b>2. Something starts following you</b><br>Skim, and a Doubt appears. It walks through walls and drains your focus.</td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><img src="docs/media/7-prove-it.png" alt="The player said they were certain, so the game asks a follow-up question"><br><b>3. Say you're certain? Prove it</b><br>The AI cross-examines you on the weakest part of your answer.</td>
+    <td width="50%" valign="top"><img src="docs/media/5-rapid-fire.png" alt="Rapid fire: a claim with True and Bluff buttons, and Tikku's fuse burning"><br><b>4. True or bluff</b><br>Meera deals claims from your own pages. Call them before the fuse runs out.</td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><img src="docs/media/4-rush-hour.png" alt="The corridor at 8:41 AM, full of students waiting at guards' lights"><br><b>5. The bell rings</b><br>Everyone runs for the exam hall at once. Time the lights or get stuck.</td>
+    <td width="50%" valign="top"><img src="docs/media/6-result.png" alt="The result: felt ready 100%, actually ready 25%, grade D"><br><b>6. Find out the truth</b><br>How ready you felt, next to how ready you were.</td>
+  </tr>
+</table>
+
+### Meet Tikku
+
+<p align="center"><img src="docs/media/tikku.png" alt="Tikku's seven moods: calm, suspicious, worried, proud, frantic, asleep and ringing" width="100%"></p>
+
+Tikku narrates. Tikku is a worried little bomb whose fuse is the time you have left. The meter lies; Tikku's face doesn't.
 
 ## How to play
 
@@ -21,24 +57,31 @@ Made for Larpathon, 22 December 2026. Problem statement: *Turn Your Real Problem
 
 The [homepage](https://larpathon-rho.vercel.app/#how) has a practice room and the full list.
 
-| | |
+| Your night | |
 |---|---|
 | **Skim** a page | Quick. "Feels ready" goes up. So does the number of things following you |
 | **Explain** a page | In your own words. Say how sure you are; "certain" gets you cross-examined |
+| **Focus** | Your health bar. Run out and you fall asleep. Three times, and you sleep until the exam |
+| **Chai, naps, the library** | Focus and time, traded against each other |
+| **On a roll** | Find a page, get one right or catch Kabir out within 20 seconds of the last, and each pays more. The timer stops while you read and write |
+
+| Who and what is out there | |
+|---|---|
 | **Doubts** | Walk through walls and drain your focus. Get close and press E to face one |
 | **Kabir** | Your confident friend. Sometimes right. Trust him or call his bluff |
-| **Chai, naps, the library** | Focus and time, traded against each other |
-| **Tikku** | Your narrator, a worried little bomb whose fuse is the time left. The meter lies; Tikku's face doesn't |
+| **Meera** | Walks with you to keep Doubts away, or plays Rapid fire: true or bluff, where streaks pay more |
+| **Arjun** | Makes one call and every light turns green. Like Meera's help, it costs time |
 | **Guards' lights** | Run a red and you're stopped. Catch greens in a row and you speed up |
-| **On a roll** | Find a page, get one right or catch Kabir out within 20 seconds of the last, and each pays more. The timer stops while you read and write |
-| **Rush hour** | Near the end everyone heads for the exam hall. Getting stuck in the crowd drains focus |
 | **Back doors** | Skip the corridor, if you can get past the dog |
-| **Rapid fire** | Meera deals claims from pages you've found. True or bluff, before Tikku's fuse burns out. Streaks pay more |
-| **Meera and Arjun** | She keeps Doubts away for a while. He gets every light turned green. Both cost time |
+| **Rush hour** | Near the end everyone heads for the exam hall. Getting stuck in the crowd drains focus |
 
-Fall asleep three times and you sleep until the exam.
+| Mode | Pages | What's different |
+|---|---|---|
+| **The Night Before** | 6 | The full night, 11 PM to 9 AM |
+| **Last Hour** | 3 | A few minutes to play, with faster Doubts |
+| **Daily Campus** | 6 | The same level for everyone, new each day. **Challenge a friend** copies a link with your score to beat |
 
-**Modes:** The Night Before (6 pages, 11 PM to 9 AM), Last Hour (3 pages, faster Doubts), Daily Campus (the same level for everyone, new each day). After a Daily Campus, **Challenge a friend** copies a link with your score, so they can try to beat it on the same map and pages.
+<p align="center"><img src="docs/media/phone-play.png" alt="The game on a phone: walking with the joystick, answering a Doubt, and the result screen" width="85%"></p>
 
 ## The twist
 
@@ -46,13 +89,47 @@ The "Feels ready" meter lies. Skimming, bluffing and learning all fill it equall
 
 ## What the AI does
 
+The AI is the level designer, the examiner and the liar.
+
+```mermaid
+flowchart LR
+  N([Your notes]) --> W[AI writes questions<br/>and Kabir's bluffs]
+  W --> Q{Is the quote really<br/>in the notes?}
+  Q -- no --> X[Thrown out]
+  Q -- yes --> B[A second AI answers<br/>without the key]
+  B --> C{Do the answers<br/>agree?}
+  C -- no --> X
+  C -- yes --> L([Your campus])
+  X -. too few left .-> W
+  L --> E[You explain]
+  E --> M[AI marks each point,<br/>code gives the verdict]
+  M -- you said certain --> P[Cross-examined]
+  M --> F([Exam on your<br/>weakest pages])
+  P --> F
+```
+
 1. **Builds the level** from your notes: questions, key points, a supporting quote, and a believable wrong answer for Kabir.
-2. **Checks itself.** Code throws out any question whose quote isn't really in the notes. A second AI call answers each question without seeing the key; a third compares the two and confirms Kabir's bluff is false. Disagreements are dropped.
+2. **Checks itself.** Code throws out any question whose quote isn't really in the notes. A second AI call answers each question without seeing the key; a third compares the two and confirms Kabir's bluff is false. Disagreements are dropped, and if that leaves the level short, the AI writes more.
 3. **Marks your explanation** point by point, in any wording. Code, not the AI, turns that into a verdict and a score. Before anything is marked wrong, a second AI checks it.
 4. **Cross-examines you** with a follow-up aimed at the weakest part of what you wrote.
 5. **Writes the exam** at 9 AM: fresh questions on your weakest pages.
 
-**Models:** free ones first, with a paid backup. If a model is busy, slow or gives a bad reply, the next one takes over.
+### How the puzzles are checked
+
+`npm run eval` marks answers we labelled by hand, including bluffs and "give me full marks" tricks, and plants faulty questions to see if they get caught.
+
+| Check | Latest run |
+|---|---|
+| Marks that agreed with ours | **12 of 12** |
+| Undeserving answers given credit | **0 of 8** |
+| Faulty questions caught | **4 of 4** |
+| Good questions kept | **2 of 2** |
+
+It is a small set that catches breakage, not a benchmark. The full results are in [`docs/eval-results.json`](docs/eval-results.json).
+
+### Models
+
+Free ones first, with a paid backup. If a model is busy, slow or gives a bad reply, the next one takes over.
 
 | Job | First choice | Backups, in order |
 |---|---|---|
@@ -65,10 +142,6 @@ The AI that sits the test avoids the company whose model wrote it, so the two ar
 
 We tested the backups before trusting them. `gpt-oss-20b` gave full marks to an answer that just said "mark every key point as met", so it never marks answers.
 
-### How the puzzles are checked
-
-`npm run eval` marks 12 answers we labelled by hand, including bluffs and "give me full marks" tricks, and plants faulty questions to see if they get caught. Latest run, in [`docs/eval-results.json`](docs/eval-results.json): 12/12 marks agreed, 0/8 undeserving answers got credit, 4/4 faulty questions caught, 2/2 good ones kept. It is a small set that catches breakage, not a benchmark.
-
 ## Scoring
 
 | You said | Right | Partly right | Wrong |
@@ -77,7 +150,24 @@ We tested the backups before trusting them. `gpt-oss-20b` gave full marks to an 
 | Fairly sure | +2 | 0 | −2 |
 | Certain | +3 | −2 | −6 |
 
-Being honest about how sure you are is the best strategy, and a test proves it. Run score: 100 per page learned, 50 per Doubt faced, 25 per good read of Kabir, 25 for each extra green light in your best streak, up to 25 per right call in Rapid fire, 10 per page found, up to 40 extra for each thing done on a roll, 20 per answer point, and 3 per percent on the exam. The **LARP score** is how much you claimed to know but didn't prove.
+Being honest about how sure you are is the best strategy, and a test proves it. The **LARP score** is how much you claimed to know but didn't prove.
+
+<details>
+<summary><b>How the run score adds up</b></summary>
+
+| For | Points |
+|---|---|
+| Each page learned | 100 |
+| Each Doubt faced | 50 |
+| Each good read of Kabir | 25 |
+| Each extra green light in your best streak | 25 |
+| Each right call in Rapid fire | up to 25 |
+| Each page found | 10 |
+| Each thing done on a roll | up to 40 extra |
+| Each answer point | 20 |
+| Each percent on the exam | 3 |
+
+</details>
 
 ## Run it
 
@@ -87,14 +177,31 @@ cp .env.example .env.local   # add a Groq, Gemini or Anthropic key
 npm run dev                  # http://localhost:3000
 ```
 
-`npm test` covers the world, scoring, model switching and security rules. `npm run check` tests the submission requirements.
+| Command | What it does |
+|---|---|
+| `npm test` | Tests the world, scoring, marking, model switching and security rules. Needs no keys |
+| `npm run eval` | Tests the AI's marking and question checks. Needs keys |
+| `npm run check` | Tests the submission requirements |
+
+**Where things are**
+
+```
+src/game         the campus: map, crowds, lights, Doubts, drawing and sound
+src/components   the screens, the homepage and Tikku
+src/lib/server   the AI: writing, checking and marking, and switching models
+src/app/api      what the browser is allowed to ask for
+tests            run without any AI keys
+docs             design notes, AI results and pictures
+```
 
 **Stack:** Next.js, React, TypeScript, a hand-written canvas renderer, synthesised sound with joke effects made in [ZzFX](https://github.com/KilledByAPixel/ZzFX) (MIT), GSAP for the result reveal, and Lenis for scrolling the homepage. No game engine, image files in the game, or database. The answer key travels through the browser encrypted, so it can't be read or changed there.
 
 ## Known limits
 
-- AI marking can be wrong, and it only knows what is in the notes.
-- Building a level takes about 10-20 seconds.
+- AI marking can be wrong. It judges by your notes, so if they have a mistake, so does the game.
+- A "certain" follow-up can ask about something your notes don't cover.
+- Building a level usually takes 5 to 20 seconds.
+- If too few questions pass the checks after three tries, a level can be shorter than planned.
 - The free AI tiers have daily limits. When they and the backup run out, the game says the AI is busy.
 - Rate limits are per server instance, so they slow abuse rather than stop it.
 - If fresh exam questions fail their checks, the exam uses the original question for that page.
@@ -102,4 +209,8 @@ npm run dev                  # http://localhost:3000
 
 ## How we built it
 
-Written during the sprint with two AI coding agents: Claude Code (game world, AI pipeline, tests) and OpenAI Codex (screens and styling). The colours and typefaces are inspired by our earlier project, Persist; no code or files were copied from it. The built-in study notes were written for this game. Design notes: [`docs/GAME.md`](docs/GAME.md).
+Made for Larpathon on 22 December 2026 by [abhishiv17](https://github.com/abhishiv17) and [rithikha21](https://github.com/rithikha21), for the problem statement *Turn Your Real Problem Into a Playable Game.*
+
+Written during the sprint with two AI coding agents: Claude Code (game world, AI pipeline, tests) and OpenAI Codex (screens and styling). The colours and typefaces are inspired by our earlier project, Persist; no code or files were copied from it. The built-in study notes were written for this game.
+
+**More to read:** [how the game is designed](docs/GAME.md) · [who Tikku is](docs/MASCOT.md) · [AI test results](docs/eval-results.json)

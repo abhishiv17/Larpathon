@@ -6,7 +6,7 @@
 
 **Thumbnail:** `docs/media/thumbnail.png` (3:2)
 
-**Gallery, in this order:** `4-rush-hour.png`, `6-result.png`, `3-a-doubt.png`, `5-rapid-fire.png`, `2-skim-or-explain.png`, `1-title.png`
+**Gallery, in this order:** `4-rush-hour.png`, `6-result.png`, `3-a-doubt.png`, `5-rapid-fire.png`, `7-prove-it.png`, `2-skim-or-explain.png`, `1-title.png`
 
 **Built with:** nextjs, react, typescript, html5-canvas, groq, gemini, claude, vercel
 
