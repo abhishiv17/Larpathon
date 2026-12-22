@@ -96,7 +96,7 @@ flowchart LR
   W["AI writes<br/>questions"] --> Q{"Is its quote<br/>in the notes?"}
   Q -- yes --> B{"Does a second<br/>AI agree?"}
   B -- yes --> L["On your<br/>campus"]
-  L --> E["You explain it,<br/>AI marks it"] --> F["Exam at<br/>9 AM"]
+  L --> E["You explain it,<br/>AI marks it"] --> F["Exam"]
   Q -- no --> X["Thrown out"]
   B -- no --> X
   X -. too few left .-> W
