@@ -228,7 +228,31 @@ kbd {
 .hud-clock.is-late { color: var(--orange); animation: late-pulse 1.7s ease-in-out infinite; }
 @keyframes late-pulse { 50% { color: #ff9d77; } }
 .hud-place { font-size: .78rem; line-height: 1.15; }
-.hud-gauges { display: grid; gap: .27rem; width: clamp(6.2rem, 18vw, 10rem); }
+.hud-left { margin-top: .15rem; font-size: .85rem; line-height: 1.15; }
+.hud-left[data-rush] { color: #ff9d77; }
+
+/* Focus is the health bar. What you just lost stays behind for a moment, so a hit is easy to read. */
+.health-label { display: flex; align-items: center; gap: .4rem; font-size: .8rem; font-weight: 700; }
+.health-label strong { margin-left: auto; }
+.health-eyes { display: flex; gap: .2rem; }
+.health-eyes i { display: grid; place-items: center; width: .72rem; height: .72rem; border-radius: 50%; background: var(--cream); }
+.health-eyes i::after { content: ""; width: .3rem; height: .3rem; border-radius: 50%; background: var(--ink); }
+.health-eyes i[data-shut] { height: .14rem; margin-block: .29rem; border-radius: 0; background: #85786a; }
+.health-eyes i[data-shut]::after { content: none; }
+.health-track { position: relative; height: .95rem; margin-top: .15rem; overflow: hidden; border: 1.5px solid var(--cream); border-radius: 4px; background: #4f4339; }
+.health-track > span { position: absolute; inset: 0; transform-origin: 0 50%; }
+.health-lost { background: var(--orange); transition: transform .5s ease-out .35s; }
+.health-fill { background: var(--cream); transition: transform .12s ease-out; }
+.health[data-low] .health-fill { background: var(--orange); }
+.health[data-low] .health-label { color: #ff9d77; }
+.health[data-low] .health-track { animation: alarm 1s ease-in-out infinite; }
+
+/* The edge of the screen closes in once the rush starts, and again when time is nearly gone. */
+.hud-alarm { position: absolute; z-index: -1; inset: 0; border: 4px solid var(--orange); animation: alarm 1.6s ease-in-out infinite; }
+.hud-alarm[data-late] { border-width: 9px; animation-duration: 1s; }
+@keyframes alarm { 50% { opacity: .45; } }
+@keyframes bump { from { transform: scale(1.45); } }
+.hud-gauges { display: grid; gap: .35rem; width: clamp(8.4rem, 22vw, 14rem); }
 .gauge { --fill: var(--cream); --track: #4f4339; }
 .gauge-claimed { --fill: var(--orange); }
 .gauge-proven { --fill: var(--lime); }
@@ -247,9 +271,16 @@ kbd {
 .gauge meter::-moz-meter-bar { background: var(--fill); }
 .hud-gauges label { font-size: .71rem; }
 .hud-controls { display: grid; gap: .25rem; }
-.hud-score { text-align: right; font-size: .78rem; }
+.hud-score { display: flex; justify-content: flex-end; align-items: baseline; gap: .4rem; font-size: .8rem; }
+.hud-score strong { font-size: 1.35rem; line-height: 1.1; animation: bump .25s ease-out; }
+.hud-score strong, .hud-roll strong { display: inline-block; transform-origin: 100% 50%; }
+.hud-roll { color: var(--lime); font-size: .8rem; font-weight: 700; }
+.hud-roll p { display: flex; justify-content: space-between; align-items: baseline; }
+.hud-roll strong { font-size: 1.1rem; animation: bump .25s ease-out; }
+.hud-roll-track { display: block; height: .3rem; border-radius: 2px; background: #4f4339; overflow: hidden; }
+.hud-roll-track > span { display: block; height: 100%; background: var(--lime); transform-origin: 0 50%; transition: transform .13s linear; }
 .hud-buttons { display: flex; gap: .25rem; }
-.hud-buttons .button { padding-inline: .45rem; font-size: .78rem; }
+.hud-buttons .button { flex: 1 0 auto; justify-content: center; padding-inline: .45rem; font-size: .78rem; white-space: nowrap; }
 .hud-pages {
   display: flex;
   flex-wrap: wrap;
@@ -413,6 +444,10 @@ kbd {
   }
 }
 @media (max-width: 460px) {
+  .hud-status { flex: 1; }
+  .hud-gauges { width: 100%; }
+  .hud-clock-block { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .5rem; }
+  .hud-place { display: none; }
   .study-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .35rem; }
   .study-choices .choice { grid-template-columns: auto minmax(0, 1fr); gap: .35rem; margin: 0; font-size: .87rem; }
   .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -425,7 +460,8 @@ kbd {
   .hud-action { min-height: 44px; bottom: .45rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .hud-clock.is-late { animation: none; }
+  .hud-clock.is-late, .hud-alarm, .health[data-low] .health-track, .hud-score strong, .hud-roll strong { animation: none; }
+  .health-track > span, .hud-roll-track > span { transition: none; }
 }
 
 /* Headings take focus for screen readers; they are not controls. */

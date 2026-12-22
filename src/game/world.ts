@@ -91,6 +91,10 @@ export type World = {
   kabirLeft: number;
   banished: number;
   kabirWins: number;
+  /** On a roll: useful things done close together, when the roll runs out, and the points it has earned. */
+  roll: number;
+  rollUntil: number;
+  bonus: number;
 };
 
 export type WorldEvent = "exam" | "asleep" | "touched" | "ping" | "jammed" | "stopped" | "green" | "barked" | "rush" | "alone";
@@ -184,7 +188,26 @@ export function createWorld(mode: Mode, seed: string, pageCount: number): World 
     kabirLeft: 2,
     banished: 0,
     kabirWins: 0,
+    roll: 0,
+    rollUntil: 0,
+    bonus: 0,
   };
+}
+
+/** Seconds of walking before a roll runs out. Panels stop the clock, so thinking never costs you a roll. */
+export const ROLL_SECONDS = 20;
+const FOUND_POINTS = 10;
+
+/** You did something useful. Each one in a row pays 10 more, up to 40: hurry between things, not through them. */
+function keepRolling(w: World): void {
+  w.roll = w.time < w.rollUntil ? Math.min(5, w.roll + 1) : 1;
+  w.rollUntil = w.time + ROLL_SECONDS;
+  w.bonus += 10 * (w.roll - 1);
+}
+
+function foundPage(w: World): void {
+  w.bonus += FOUND_POINTS;
+  keepRolling(w);
 }
 
 function newPing(place: PlaceId, random: () => number): Ping {
@@ -358,12 +381,24 @@ function passSignal(w: World, signal: number, dir: number): WorldEvent[] {
   w.wave++;
   w.bestWave = Math.max(w.bestWave, w.wave);
   if (w.wave < 2) return [];
+  // Greens keep a roll alive but pay nothing, so walking in circles earns nothing.
+  if (w.time < w.rollUntil) w.rollUntil = w.time + ROLL_SECONDS;
   w.fastUntil = w.time + 3;
   return ["green"];
 }
 
 export function spend(w: World, minutes: number): void {
   w.minutes = Math.min(EXAM_AT, w.minutes + minutes);
+}
+
+/** Real minutes on the clock before 9 AM, rounded up so it never says 0 while you can still move. */
+export function minutesLeft(w: World): number {
+  return Math.max(0, Math.ceil(EXAM_AT - w.minutes));
+}
+
+/** Two long explanations from the bell. */
+export function isLate(w: World): boolean {
+  return EXAM_AT - w.minutes < w.rules.cost.explain * 2;
 }
 
 export function changeFocus(w: World, by: number): void {
@@ -421,6 +456,7 @@ function haunt(w: World, page: number): void {
 }
 
 export function skim(w: World, page: number): void {
+  if (w.pages[page].state === "missing") foundPage(w);
   w.pages[page].state = "skimmed";
   spend(w, w.rules.cost.skim);
   haunt(w, page);
@@ -430,6 +466,8 @@ export function skim(w: World, page: number): void {
 export function explained(w: World, page: number, right: boolean): void {
   spend(w, explainCost(w));
   const hadDoubt = w.doubts.some((d) => d.page === page);
+  if (w.pages[page].state === "missing") foundPage(w);
+  else if (right) keepRolling(w);
   if (right) {
     w.pages[page].state = "learned";
     w.doubts = w.doubts.filter((d) => d.page !== page);
@@ -448,6 +486,7 @@ export function judgedKabir(w: World, page: number, correct: boolean, trusted: b
   if (trusted) w.borrowed += 10;
   if (correct) {
     w.kabirWins++;
+    keepRolling(w);
     changeFocus(w, 15);
   } else {
     changeFocus(w, -10);

@@ -24,6 +24,7 @@ Move with WASD, the arrow keys, or by dragging. Press E, or tap the button, to a
 | **Chai, naps, the library** | Focus and time, traded against each other |
 | **Tikku** | Your narrator, a worried little bomb whose fuse is the time left. The meter lies; Tikku's face doesn't |
 | **Guards' lights** | Run a red and you're stopped. Catch greens in a row and you speed up |
+| **On a roll** | Find a page, get one right or catch Kabir out within 20 seconds of the last, and each pays more. The timer stops while you read and write |
 | **Rush hour** | Near the end everyone heads for the exam hall. Getting stuck in the crowd drains focus |
 | **Back doors** | Skip the corridor, if you can get past the dog |
 | **Rapid fire** | Meera deals claims from pages you've found. True or bluff, before Tikku's fuse burns out. Streaks pay more |
@@ -70,7 +71,7 @@ We tested the backups before trusting them. `gpt-oss-20b` gave full marks to an 
 | Fairly sure | +2 | 0 | −2 |
 | Certain | +3 | −2 | −6 |
 
-Being honest about how sure you are is the best strategy, and a test proves it. Run score: 100 per page learned, 50 per Doubt faced, 25 per good read of Kabir, 25 for each extra green light in your best streak, up to 25 per right call in Rapid fire, 20 per answer point, and 3 per percent on the exam. The **LARP score** is how much you claimed to know but didn't prove.
+Being honest about how sure you are is the best strategy, and a test proves it. Run score: 100 per page learned, 50 per Doubt faced, 25 per good read of Kabir, 25 for each extra green light in your best streak, up to 25 per right call in Rapid fire, 10 per page found, up to 40 extra for each thing done on a roll, 20 per answer point, and 3 per percent on the exam. The **LARP score** is how much you claimed to know but didn't prove.
 
 ## Run it
 

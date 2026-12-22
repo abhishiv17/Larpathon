@@ -13,18 +13,20 @@ const KEYS: Record<string, [number, number]> = {
 };
 
 /** Runs the world and draws it. Stops the clock, but keeps drawing, while paused. */
-export function WorldCanvas({ world, paused, onEvents, onTick, onAction }: {
+export function WorldCanvas({ world, paused, scoreOf, onEvents, onTick, onAction }: {
   world: World;
   paused: boolean;
+  /** The score the HUD shows, so the numbers that pop up always add up to it. */
+  scoreOf: (world: World) => number;
   onEvents: (events: WorldEvent[]) => void;
   /** Several times a second, for the HUD. */
   onTick: () => void;
   onAction: () => void;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const live = useRef({ paused, onEvents, onTick, onAction });
+  const live = useRef({ paused, scoreOf, onEvents, onTick, onAction });
   useEffect(() => {
-    live.current = { paused, onEvents, onTick, onAction };
+    live.current = { paused, scoreOf, onEvents, onTick, onAction };
   });
 
   useEffect(() => {
@@ -67,7 +69,7 @@ export function WorldCanvas({ world, paused, onEvents, onTick, onAction }: {
         if (events.length) live.current.onEvents(events);
       }
       // Runs while paused too: a page you skim in a panel bursts the moment the panel closes.
-      react(juice, world, events, dt, calm.matches, live.current.paused);
+      react(juice, world, live.current.scoreOf(world), events, dt, calm.matches, live.current.paused);
       drawWorld(c, view, map, dark, world, stick, calm.matches, juice);
       if (now - ticked > 120) {
         ticked = now;

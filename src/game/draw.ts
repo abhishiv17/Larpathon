@@ -1,5 +1,5 @@
 import { DOORS, FURNITURE, MAP_H, MAP_W, PLACES, placeAt, SHORTCUTS, SIGNALS, STATIONS, type FurnitureKind, type PlaceId } from "./map.ts";
-import { drawBits, shakeOffset, type Juice } from "./juice.ts";
+import { drawBits, drawFocus, drawPops, shakeOffset, type Juice } from "./juice.ts";
 import { chatter, REGULARS } from "./rush.ts";
 import { EXAM_AT, lightNow, nearest, type World } from "./world.ts";
 
@@ -286,7 +286,7 @@ export function drawWorld(
   const [ox, oy] = juice ? shakeOffset(juice, s, w.time) : [0, 0];
   const cx = camera(w.player.x, width, MAP_W) + ox;
   // On phones the clock and Tikku fill the top, so the view may slide past the map's edge to keep you below them.
-  const covered = view.tile === undefined && width < 700 ? 205 : 0;
+  const covered = view.tile === undefined && width < 700 ? 221 : 0;
   const cy = Math.min(camera(w.player.y, height, MAP_H), Math.max(-covered, w.player.y * s - height / 2)) + oy;
   const sx = (x: number) => x * s - cx, sy = (y: number) => y * s - cy;
   const t = calmMotion ? 0 : w.time;
@@ -439,7 +439,12 @@ export function drawWorld(
     doubt(c, sx(q.x), sy(q.y), s, t + q.page, w.time < q.calmUntil);
     if (target?.kind === "doubt" && target.page === q.page) ring(q.x, q.y, 0.68, LIME);
   }
-  if (juice) drawBits(c, juice, sx, sy, s);
+  if (juice) {
+    const px = sx(w.player.x), py = sy(w.player.y);
+    drawBits(c, juice, sx, sy, s);
+    drawFocus(c, juice, w.focus, px, py, s);
+    drawPops(c, juice, px, py, s, width, calmMotion);
+  }
 
   // Arrows at the edge point to pages and Doubts off screen.
   const edge = 26;

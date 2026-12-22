@@ -10,6 +10,7 @@
 | Focus (your patience) | Crowds, Doubts, dogs and notifications wear you down. At zero you fall asleep and lose time; the third time, you sleep until the exam | Take the empty lane, chai, a nap, or a friend |
 | Shortcuts | The corridor jams behind every red light | Three back doors, one tile wide, skip it. A dog patrols each one |
 | Signal timing | Guards' lights stop everyone at once. Run a red and you are held back | Time your walk: greens in a row make you faster, and the lights are set so one clean walk to the hall catches them all |
+| On a roll | Dawdling between tasks, then rushing the thinking | Useful things done within 20 seconds of each other pay more. The timer only runs while you walk, so it hurries your feet and never your answers |
 | Feels ready | Rereading feels like progress | Ignore the feeling, test yourself |
 | Doubts | Things you skimmed or bluffed come back to haunt you | Face them: explain the idea in your own words |
 | Stakes | Overconfidence | Say how sure you really are. "Certain" gets cross-examined |

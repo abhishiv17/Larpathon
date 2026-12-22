@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { isSolid, MAP_H, MAP_W, SHORTCUTS, SIGNALS, START, STATIONS } from "../src/game/map.ts";
 import { lightAt, REGULARS, WALK } from "../src/game/rush.ts";
-import { askArjun, askMeera, clockText, createWorld, examPages, explained, EXAM_AT, feelsReady, judgedKabir, nearest, rapidCall, rapidPages, rapidSeconds, skim, startRapid, step } from "../src/game/world.ts";
+import { askArjun, askMeera, clockText, createWorld, examPages, explained, EXAM_AT, feelsReady, judgedKabir, nearest, rapidCall, rapidPages, rapidSeconds, ROLL_SECONDS, skim, startRapid, step } from "../src/game/world.ts";
 import type { Mode } from "../src/game/ui-types.ts";
 
 const still = { x: 0, y: 0 };
@@ -225,4 +225,26 @@ test("rapid fire only covers pages you found, pays streaks, and stays readable",
   assert.equal(w.bestCombo, 2);
   assert.equal(w.focus, 65);
   assert.ok(rapidSeconds(0) > rapidSeconds(3) && rapidSeconds(99) === 9);
+});
+
+test("a roll pays more for each useful thing, and stops paying once it runs out", () => {
+  const w = createWorld("night", "a", 6);
+  skim(w, 0);
+  assert.equal(w.bonus, 10); // found a page
+  explained(w, 1, true);
+  assert.equal(w.bonus, 30); // found another, on a roll of 2
+  explained(w, 0, true);
+  assert.equal(w.bonus, 50); // already found, on a roll of 3
+  w.time += ROLL_SECONDS;
+  explained(w, 2, true);
+  assert.equal(w.roll, 1);
+  assert.equal(w.bonus, 60);
+});
+
+test("getting it wrong over and over earns nothing", () => {
+  const w = createWorld("night", "a", 6);
+  skim(w, 0);
+  const { bonus, roll } = w;
+  for (let i = 0; i < 5; i++) explained(w, 0, false);
+  assert.deepEqual([w.bonus, w.roll], [bonus, roll]);
 });

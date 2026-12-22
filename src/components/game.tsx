@@ -7,8 +7,8 @@ import { play as playSound } from "@/game/sound";
 import { fuseLeft, LINES, restingMood, type Line } from "@/game/tikku";
 import type { EncounterStep, HudProps, LoadingProps, Mode, RapidProps, RunResult } from "@/game/ui-types";
 import {
-  askArjun, askMeera, changeFocus, clockText, createWorld, EXAM_AT, examPages, explainCost, explained, feelsReady,
-  judgedKabir, nearest, RAPID_NEEDS, rapidCall, rapidPages, rapidSeconds, resume, skim, SLEEPS_ALLOWED, spend, startRapid, type World, type WorldEvent,
+  askArjun, askMeera, changeFocus, clockText, createWorld, examPages, explainCost, explained, feelsReady,
+  isLate, judgedKabir, minutesLeft, nearest, RAPID_NEEDS, rapidCall, rapidPages, rapidSeconds, resume, ROLL_SECONDS, skim, SLEEPS_ALLOWED, spend, startRapid, type World, type WorldEvent,
 } from "@/game/world";
 import { WorldCanvas } from "@/game/world-canvas";
 import type {
@@ -187,8 +187,12 @@ export function Game({ topics, daily, initialMode }: {
   function readHud(w: World, round: Round, done: Outcome[]): HudState {
     return {
       clock: clockText(w.minutes),
-      late: EXAM_AT - w.minutes < w.rules.cost.explain * 2,
+      late: isLate(w),
       focus: Math.round(w.focus),
+      sleepsLeft: Math.max(0, SLEEPS_ALLOWED - w.sleeps),
+      minutesLeft: minutesLeft(w),
+      rush: w.rush,
+      roll: w.roll > 1 && w.time < w.rollUntil ? { count: w.roll, left: (w.rollUntil - w.time) / ROLL_SECONDS } : null,
       feelsReady: feelsReady(w),
       pages: w.pages.map((p) => ({ state: p.state, concept: p.state === "missing" ? "Not found yet" : round.questions[p.index].concept })),
       place: PLACES[placeAt(w.player.x, w.player.y)].name,
@@ -211,8 +215,7 @@ export function Game({ topics, daily, initialMode }: {
     setHud(readHud(run.world, run.round, outcomes));
     // A clock you can hear: slow at first, twice as fast in rush hour, faster still at the end.
     if (!panel && screen === "world") {
-      const { minutes, rush, rules } = run.world;
-      const gap = !rush ? 1000 : EXAM_AT - minutes < rules.cost.explain * 2 ? 300 : 500;
+      const gap = !run.world.rush ? 1000 : isLate(run.world) ? 300 : 500;
       if (performance.now() - ticked.current.at > gap) {
         ticked.current = { at: performance.now(), count: ticked.current.count + 1 };
         sound(ticked.current.count % 2 ? "tick" : "tock");
@@ -535,7 +538,7 @@ export function Game({ topics, daily, initialMode }: {
   return (
     <div className="game">
       <WorldCanvas world={run.world} paused={panel !== null || busy || screen !== "world"}
-        onEvents={onEvents} onTick={tick} onAction={act} />
+        scoreOf={(w) => liveScore(w, outcomes)} onEvents={onEvents} onTick={tick} onAction={act} />
       {hud && screen === "world" && (
         <Hud {...hud} action={panel ? null : hud.action} toast={toast} muted={saved.muted} onAction={act}
           onMute={() => save({ ...saved, muted: !saved.muted })} onPause={() => !panel && !busy && openPanel({ kind: "pause" })} />

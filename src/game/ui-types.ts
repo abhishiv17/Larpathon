@@ -37,6 +37,12 @@ export type HudProps = {
   /** Under an hour to the exam. */
   late: boolean;
   focus: number;
+  /** Times you can still fall asleep, counting the last one, which ends the night. */
+  sleepsLeft: number;
+  minutesLeft: number;
+  rush: boolean;
+  /** Useful things done close together, and how much of the roll's time is left, 0-1. */
+  roll: { count: number; left: number } | null;
   feelsReady: number;
   pages: { state: "missing" | "skimmed" | "learned" | "doubt"; concept: string }[];
   place: string;
