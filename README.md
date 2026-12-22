@@ -93,19 +93,20 @@ The AI is the level designer, the examiner and the liar.
 
 ```mermaid
 flowchart LR
-  N([Your notes]) --> W[AI writes questions<br/>and Kabir's bluffs]
-  W --> Q{Is the quote really<br/>in the notes?}
-  Q -- no --> X[Thrown out]
-  Q -- yes --> B[A second AI answers<br/>without the key]
-  B --> C{Do the answers<br/>agree?}
-  C -- no --> X
-  C -- yes --> L([Your campus])
+  W["AI writes<br/>questions"] --> Q{"Is its quote<br/>in the notes?"}
+  Q -- yes --> B{"Does a second AI,<br/>without the key, agree?"}
+  B -- yes --> L["On your<br/>campus"]
+  Q -- no --> X["Thrown out"]
+  B -- no --> X
   X -. too few left .-> W
-  L --> E[You explain]
-  E --> M[AI marks each point,<br/>code gives the verdict]
-  M -- you said certain --> P[Cross-examined]
-  M --> F([Exam on your<br/>weakest pages])
-  P --> F
+  classDef dark fill:#1d1a17,stroke:#85786a,color:#efe6d8
+  classDef ask fill:#fbe0d3,stroke:#f26532,color:#231d1a
+  classDef good fill:#b8e86b,stroke:#231d1a,color:#231d1a
+  classDef bad fill:#f26532,stroke:#231d1a,color:#231d1a
+  class W dark
+  class Q,B ask
+  class L good
+  class X bad
 ```
 
 1. **Builds the level** from your notes: questions, key points, a supporting quote, and a believable wrong answer for Kabir.
