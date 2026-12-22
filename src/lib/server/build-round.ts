@@ -116,9 +116,11 @@ export async function vetQuestions(
   return { kept, stats };
 }
 
-/** Try this many times to find enough good questions, but start nothing new after this long: the server stops at 120 s. */
+/** Try this many times to fill the level, but start nothing new after this long: the server stops at 120 s. */
 const TRIES = 3;
 const RETRY_BEFORE_MS = 45_000;
+/** The longest wait for the last question or two. */
+const TOP_UP_MS = 20_000;
 
 export async function buildRound(
   source: { notes: string; count?: PageCount; previous?: QuestionKey[] },
@@ -127,19 +129,17 @@ export async function buildRound(
 ): Promise<Round> {
   const { notes, previous } = source;
   const wanted = previous?.length ?? source.count ?? 6;
-  // One spare, so a dropped question does not shrink the level.
-  const count = previous ? wanted : wanted + 1;
-
+  /** Aim for a full level, but if every try falls short, this many is still a game and beats an error. */
   const enough = Math.ceil(wanted / 2);
   const started = Date.now();
   let title = "";
   let kept: Drafted[] = [];
   let stats: PipelineStats = { drafted: 0, quoteRejected: 0, blindRejected: 0, kept: 0 };
 
-  // A rematch gets one try: the exam falls back to the original questions, which beats a longer wait.
-  for (let n = 1; n <= (previous ? 1 : TRIES) && kept.length < enough; n++) {
-    if (n > 1 && Date.now() - started > RETRY_BEFORE_MS) break;
-    emit({ type: "stage", stage: "draft", message: n === 1 ? "Writing questions from your notes" : "Too many failed the checks. Writing some more" });
+  async function write(first: boolean, limit?: AbortSignal) {
+    // One spare at first, so a dropped question does not cost another try. Two after that, to make it the last.
+    const count = previous ? wanted : wanted - kept.length + (first ? 1 : 2);
+    emit({ type: "stage", stage: "draft", message: first ? "Writing questions from your notes" : "Some failed the checks. Writing more" });
     let writer: Provider | undefined;
     const draft = await ask({
       job: "write", schema: Draft,
@@ -149,7 +149,7 @@ export async function buildRound(
         ...(previous && { previous: previous.map((p) => ({ concept: p.concept, question: p.prompt })) }),
         ...(kept.length > 0 && { alreadyWritten: kept.map((q) => q.prompt) }),
       },
-      signal,
+      signal: limit,
       onAnswer: (provider) => (writer = provider),
     });
     title ||= draft.title;
@@ -162,9 +162,26 @@ export async function buildRound(
       kept: before.kept + s.kept,
     });
     const fresh = draft.questions.slice(0, count).filter((q) => !kept.some((k) => k.quote === q.quote || k.prompt === q.prompt));
-    const vetted = await vetQuestions(notes, fresh, (e) => emit(e.type === "stats" ? { ...e, stats: total(e.stats) } : e), signal, writer);
+    const vetted = await vetQuestions(notes, fresh, (e) => emit(e.type === "stats" ? { ...e, stats: total(e.stats) } : e), limit, writer);
     kept = [...kept, ...vetted.kept];
     stats = total(vetted.stats);
+  }
+
+  await write(true, signal);
+  // A rematch gets one try: the exam falls back to the original questions, which beats a longer wait.
+  for (let n = 2; !previous && n <= TRIES && kept.length < wanted && Date.now() - started < RETRY_BEFORE_MS; n++) {
+    if (kept.length < enough) {
+      await write(false, signal);
+      continue;
+    }
+    // There is already enough to play with, so a slow or worn-out AI must not hold the level up.
+    const patience = AbortSignal.timeout(TOP_UP_MS);
+    try {
+      await write(false, signal ? AbortSignal.any([signal, patience]) : patience);
+    } catch (err) {
+      if (signal?.aborted) throw err;
+      break;
+    }
   }
   if (kept.length < enough)
     throw new AppError(502, "Too few questions passed the checks. Try again, or add more detail to your notes.");
