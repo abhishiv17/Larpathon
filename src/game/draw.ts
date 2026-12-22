@@ -146,6 +146,8 @@ export function drawMap(): HTMLCanvasElement {
 }
 
 export type View = { width: number; height: number; dpr: number; /** Pixels per tile, when the default does not suit. */ tile?: number };
+/** How far the joystick reaches, in pixels. */
+export const STICK = 46;
 export type Stick = { x: number; y: number; dx: number; dy: number } | null;
 
 export function tileSize(view: View): number {
@@ -243,6 +245,23 @@ function dog(c: CanvasRenderingContext2D, x: number, y: number, s: number, t: nu
   c.restore();
 }
 
+function guard(c: CanvasRenderingContext2D, x: number, y: number, s: number) {
+  figure(c, x, y, s, "#4d5f73", -1, 0);
+  box(c, x - s * 0.24, y - s * 0.58, s * 0.46, s * 0.17, s * 0.06, "#31404f"); // cap
+  c.fillStyle = "#f2c14e";
+  c.fillRect(x - s * 0.05, y - s * 0.53, s * 0.08, s * 0.07);
+}
+
+function ping(c: CanvasRenderingContext2D, x: number, y: number, s: number) {
+  box(c, x - s * 0.24, y - s * 0.2, s * 0.48, s * 0.34, s * 0.09, PAPER);
+  c.fillStyle = ORANGE;
+  c.beginPath();
+  c.arc(x + s * 0.24, y - s * 0.2, s * 0.1, 0, 7);
+  c.fill();
+  c.fillStyle = INK;
+  for (let i = -1; i <= 1; i++) c.fillRect(x + i * s * 0.12 - 2, y - s * 0.05, 3.5, 3.5);
+}
+
 /** People you can talk to, and what they wear. */
 const PEOPLE = { kabir: "#8fa6b0", meera: "#d9b65c", arjun: "#9aa86f" };
 
@@ -267,6 +286,32 @@ function bubble(c: CanvasRenderingContext2D, x: number, y: number, s: number, te
   c.fillText(text, x, top + h * 0.54);
 }
 
+export type Actor = "doubt" | "dog" | "guard" | "ping" | keyof typeof PEOPLE;
+
+/** A small lit window onto one spot of the campus, for the guide on the homepage. */
+export function drawWindow(c: CanvasRenderingContext2D, map: HTMLCanvasElement, at: { x: number; y: number }, size: number, tiles: number, actor?: Actor) {
+  const s = size / tiles, x = size / 2, y = size * 0.54;
+  c.fillStyle = "#1d1a17";
+  c.fillRect(0, 0, size, size);
+  c.drawImage(map, x - at.x * s, y - at.y * s, MAP_W * s, MAP_H * s);
+  if (actor === "doubt") doubt(c, x, y, s, 1, false);
+  else if (actor === "dog") dog(c, x, y, s, 0);
+  else if (actor === "guard") guard(c, x, y, s);
+  else if (actor === "ping") ping(c, x, y, s);
+  else if (actor) figure(c, x, y, s, PEOPLE[actor], 1, 0);
+}
+
+/** Pixels per tile, and the campus pixel at the top left of the view. */
+export function cameraAt(view: View, player: { x: number; y: number }) {
+  const { width, height } = view;
+  const s = tileSize(view);
+  const follow = (at: number, size: number, limit: number) =>
+    limit * s <= size ? (limit * s - size) / 2 : Math.max(0, Math.min(limit * s - size, at * s - size / 2));
+  // On phones the clock and Tikku fill the top, so the view may slide past the map's edge to keep you below them.
+  const covered = view.tile === undefined && width < 700 ? 221 : 0;
+  return { s, cx: follow(player.x, width, MAP_W), cy: Math.min(follow(player.y, height, MAP_H), Math.max(-covered, player.y * s - height / 2)) };
+}
+
 /** Draw one frame. `dark` is a spare canvas for the night. */
 export function drawWorld(
   c: CanvasRenderingContext2D,
@@ -277,17 +322,14 @@ export function drawWorld(
   stick: Stick,
   calmMotion: boolean,
   juice?: Juice,
+  /** Where a click is taking you. */
+  goal?: { x: number; y: number },
 ) {
   const { width, height, dpr } = view;
   if (width < 1 || height < 1) return; // Next hides pages you leave, which shrinks them to nothing.
-  const s = tileSize(view);
-  const camera = (at: number, size: number, limit: number) =>
-    limit * s <= size ? (limit * s - size) / 2 : Math.max(0, Math.min(limit * s - size, at * s - size / 2));
+  const camera = cameraAt(view, w.player), { s } = camera;
   const [ox, oy] = juice ? shakeOffset(juice, s, w.time) : [0, 0];
-  const cx = camera(w.player.x, width, MAP_W) + ox;
-  // On phones the clock and Tikku fill the top, so the view may slide past the map's edge to keep you below them.
-  const covered = view.tile === undefined && width < 700 ? 221 : 0;
-  const cy = Math.min(camera(w.player.y, height, MAP_H), Math.max(-covered, w.player.y * s - height / 2)) + oy;
+  const cx = camera.cx + ox, cy = camera.cy + oy;
   const sx = (x: number) => x * s - cx, sy = (y: number) => y * s - cy;
   const t = calmMotion ? 0 : w.time;
 
@@ -325,23 +367,12 @@ export function drawWorld(
 
   for (const g of w.crowd) figure(c, sx(g.x), sy(g.y), s * 0.94, HOODIES[g.look % HOODIES.length], g.dir, calmMotion ? 0 : Math.sin(w.time * (g.pace > 4 ? 16 : 9) + g.look));
   for (const x of SIGNALS) {
-    const gx = sx(x + 0.7), gy = sy(14.6);
-    figure(c, gx, gy, s, "#4d5f73", -1, 0);
-    box(c, gx - s * 0.24, gy - s * 0.58, s * 0.46, s * 0.17, s * 0.06, "#31404f"); // a guard's cap
-    c.fillStyle = "#f2c14e";
-    c.fillRect(gx - s * 0.05, gy - s * 0.53, s * 0.08, s * 0.07);
+    guard(c, sx(x + 0.7), sy(14.6), s);
   }
   if (w.buddy) figure(c, sx(w.buddy.x), sy(w.buddy.y), s, PEOPLE.meera, w.player.facing, w.player.moving ? Math.sin(w.time * 14 + 1) : 0);
 
   for (const n of w.pings) {
-    const x = sx(n.x), y = sy(n.y);
-    box(c, x - s * 0.24, y - s * 0.2, s * 0.48, s * 0.34, s * 0.09, PAPER);
-    c.fillStyle = ORANGE;
-    c.beginPath();
-    c.arc(x + s * 0.24, y - s * 0.2, s * 0.1, 0, 7);
-    c.fill();
-    c.fillStyle = INK;
-    for (let i = -1; i <= 1; i++) c.fillRect(x + i * s * 0.12 - 2, y - s * 0.05, 3.5, 3.5);
+    ping(c, sx(n.x), sy(n.y), s);
   }
 
   const blink = w.time < w.player.safeUntil && !calmMotion && Math.floor(w.time * 10) % 2 === 0;
@@ -472,15 +503,19 @@ export function drawWorld(
   w.doubts.forEach((q) => arrow(q.x, q.y, ORANGE));
   if (w.pages.every((p) => p.state === "learned")) arrow(STATIONS.hall.x, STATIONS.hall.y, LIME);
 
+  if (goal) ring(goal.x, goal.y, 0.2, "#efe6d8");
+
   if (stick) {
-    c.strokeStyle = "rgb(239 230 216 / 0.6)";
+    c.fillStyle = "rgb(29 26 23 / 0.55)"; // Dark behind, so it shows on lit grass too.
+    c.strokeStyle = "rgb(239 230 216 / 0.7)";
     c.lineWidth = 2;
     c.beginPath();
-    c.arc(stick.x, stick.y, 46, 0, 7);
+    c.arc(stick.x, stick.y, STICK, 0, 7);
+    c.fill();
     c.stroke();
     c.fillStyle = "rgb(239 230 216 / 0.75)";
     c.beginPath();
-    c.arc(stick.x + stick.dx * 46, stick.y + stick.dy * 46, 19, 0, 7);
+    c.arc(stick.x + stick.dx * STICK, stick.y + stick.dy * STICK, 19, 0, 7);
     c.fill();
   }
 }

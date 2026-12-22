@@ -58,7 +58,7 @@ Each mood must differ by pose and eyebrows, not only by colour. With reduced mot
 | Start | "Find your pages. Exam's at 9. I'm already nervous." |
 | Skimmed a page | "Feels great, doesn't it? Something just started following you." |
 | Learned a page | "Now that one you actually know. I checked." |
-| Doubt touches you | "That's a Doubt. Face it with E. It hates explanations." |
+| Doubt touches you | "That's a Doubt. Get close and face it. It hates explanations." |
 | Explained it wrong | "That's a Doubt now. Explain it properly and it goes." |
 | Doubt beaten | "Gone. Turns out you can just explain things." |
 | Notification | The notification, then "Leave it." |
@@ -81,6 +81,7 @@ Each mood must differ by pose and eyebrows, not only by colour. With reduced mot
 
 ## Where it appears
 - **In the game:** top left, under the clock, with its lines in a paper speech bubble. About 64 px on desktop and 44 px on phones. The fuse and belly clock always match the real clock.
+- **Homepage:** in the hero, watching the "Feels ready" bar; beside the clock, with its fuse burning down as you scroll; coaching the practice room; and at the end. Only one Tikku shows at a time.
 - **Title:** above the "9 AM" title, introducing itself.
 - **Loading:** giving tips while the level is written.
 - **Result:** large, under the headline, saying one of the result lines.

@@ -14,7 +14,7 @@ const pageLabels = {
 } satisfies Record<HudProps["pages"][number]["state"], string>;
 
 /** Focus is your health. Each eye is a time you can still nod off; lose the last and you sleep until the exam. */
-function FocusBar({ focus, sleepsLeft }: Pick<HudProps, "focus" | "sleepsLeft">) {
+export function FocusBar({ focus, sleepsLeft }: Pick<HudProps, "focus" | "sleepsLeft">) {
   const scale = { transform: `scaleX(${focus / 100})` };
   return (
     <div className="health" data-low={focus <= LOW_FOCUS || undefined}>
@@ -29,6 +29,15 @@ function FocusBar({ focus, sleepsLeft }: Pick<HudProps, "focus" | "sleepsLeft">)
         <span className="health-lost" style={scale} />
         <span className="health-fill" style={scale} />
       </div>
+    </div>
+  );
+}
+
+export function Roll({ count, left }: NonNullable<HudProps["roll"]>) {
+  return (
+    <div className="hud-roll">
+      <p>On a roll <strong className="mono" key={count}>×{count}</strong></p>
+      <span className="hud-roll-track" aria-hidden="true"><span style={{ transform: `scaleX(${left})` }} /></span>
     </div>
   );
 }
@@ -51,12 +60,7 @@ export function Hud({ clock, late, rush, minutesLeft, sleepsLeft, roll, focus, f
         </div>
         <div className="hud-controls">
           <p className="hud-score">Score <strong className="mono" key={score}>{score}</strong></p>
-          {roll && (
-            <div className="hud-roll">
-              <p>On a roll <strong className="mono" key={roll.count}>×{roll.count}</strong></p>
-              <span className="hud-roll-track" aria-hidden="true"><span style={{ transform: `scaleX(${roll.left})` }} /></span>
-            </div>
-          )}
+          {roll && <Roll {...roll} />}
           <div className="hud-buttons">
             <button type="button" className="button" aria-label={muted ? "Unmute sound" : "Mute sound"} onClick={onMute}>
               {muted ? "Unmute" : "Mute"}

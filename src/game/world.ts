@@ -219,7 +219,8 @@ function newPing(place: PlaceId, random: () => number): Ping {
 }
 
 const RADIUS = 0.3;
-const free = (x: number, y: number) =>
+/** Is there room for the player here? */
+export const canStand = (x: number, y: number) =>
   !isSolid(x - RADIUS, y - RADIUS) && !isSolid(x + RADIUS, y - RADIUS) &&
   !isSolid(x - RADIUS, y + RADIUS) && !isSolid(x + RADIUS, y + RADIUS);
 
@@ -251,9 +252,9 @@ export function step(w: World, input: { x: number; y: number }, dt: number): Wor
     const speed = (WALK * (w.jammed ? 0.45 : w.time < w.fastUntil ? BOOST : 1) * dt) / Math.max(1, length);
     const nx = p.x + input.x * speed, ny = p.y + input.y * speed;
     const signal = crossed(p.x, nx, p.y);
-    if (free(nx, p.y)) p.x = nx;
+    if (canStand(nx, p.y)) p.x = nx;
     if (signal !== null && p.x === nx) events.push(...passSignal(w, signal, Math.sign(input.x)));
-    if (free(p.x, ny)) p.y = ny;
+    if (canStand(p.x, ny)) p.y = ny;
     if (Math.abs(input.x) > 0.1) p.facing = input.x > 0 ? 1 : -1;
   }
 

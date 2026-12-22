@@ -10,6 +10,9 @@
   --orange: #f26532;
   --lime: #b8e86b;
   --orange-soft: #fbe0d3;
+  --warn: #ff9d77;
+  --rim: #85786a;
+  --dim: #b8ac9b;
   --line: 1.5px solid var(--ink);
   --radius: 13px;
   --shadow: 2px 3px 0 var(--ink);
@@ -471,3 +474,11 @@ kbd {
 .sheet, dialog { scrollbar-width: thin; }
 @media (max-width: 400px) { .study-choices { grid-template-columns: 1fr; } }
 .text-link { color: inherit; font-weight: 700; text-underline-offset: .18em; }
+
+/* Instructions for the hands you have. On phones the thumb that walks is on the left, so the button goes right. */
+@media (pointer: coarse) {
+  .for-mouse { display: none !important; }
+  .hud-action { right: max(1rem, env(safe-area-inset-right)); left: auto; max-width: calc(100% - 9.5rem); translate: none; }
+  .hud-action kbd { display: none; }
+}
+@media not all and (pointer: coarse) { .for-touch { display: none !important; } }

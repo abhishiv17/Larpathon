@@ -15,7 +15,7 @@ const stages: { id: Stage; title: string; detail: string }[] = [
 ];
 
 const tips = [
-  "Move with WASD, the arrow keys, or by dragging. Press E to act.",
+  "Move with the keys, the mouse or the joystick. The orange button acts.",
   "Skimming feels great. Explaining shows what you can recall.",
   "Need focus? Get chai at the canteen or nap in your room.",
 ];

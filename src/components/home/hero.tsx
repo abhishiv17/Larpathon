@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { Narrator } from "@/components/narrator";
+import { LINES } from "@/game/tikku";
 import { CampusScene } from "./campus-scene";
 
 export function Hero() {
@@ -20,8 +22,9 @@ export function Hero() {
         </p>
         <div className="actions">
           <Link className="button primary home-play" href="/play">Play now</Link>
-          <a className="button home-quiet" href="#night">See how it works</a>
+          <a className="button home-quiet" href="#how">How to play</a>
         </div>
+        <Narrator size="large" {...(felt > 0 ? LINES.skimmed : LINES.intro)} fuse={1} minutes={-60} lineKey={felt > 0 ? 1 : 0} />
         <div className="gauge gauge-claimed home-felt">
           <label htmlFor="home-felt"><span>Feels ready</span><span className="mono">{felt}%</span></label>
           <meter id="home-felt" min={0} max={100} value={felt} />

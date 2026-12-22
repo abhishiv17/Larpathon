@@ -36,8 +36,9 @@ export function TitleScreen({ topics, dailyTopic, notes, best, initialMode, chal
         {challenge && challenge !== "over" && (
           <p>A friend scored <strong className="mono">{challenge.score}</strong> on today’s campus. Same map, same pages. Beat it.</p>
         )}
-        <p className="controls"><kbd>WASD</kbd> / arrows or drag to move. <kbd>E</kbd> to act.</p>
-        <p className="controls"><Link className="text-link" href="/">How the game works</Link></p>
+        <p className="controls for-mouse"><kbd>WASD</kbd>, arrows or click to move. <kbd>E</kbd> to act. <kbd>Esc</kbd> to pause.</p>
+        <p className="controls for-touch">Joystick to move. Orange button to act.</p>
+        <p className="controls"><Link className="text-link" href="/#how">How to play</Link></p>
       </div>
       <form className="card title-sheet" onKeyDown={preventRepeatActivation} onSubmit={(event) => {
         event.preventDefault();

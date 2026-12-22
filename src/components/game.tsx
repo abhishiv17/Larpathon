@@ -143,6 +143,10 @@ export function Game({ topics, daily, initialMode, challenge }: {
     setPanel(next);
   }
 
+  function pause() {
+    if (!panel && !busy) openPanel({ kind: "pause" });
+  }
+
   function closePanel() {
     if (run) resume(run.world);
     openPanel(null);
@@ -556,10 +560,10 @@ export function Game({ topics, daily, initialMode, challenge }: {
   return (
     <div className="game">
       <WorldCanvas world={run.world} paused={panel !== null || busy || screen !== "world"}
-        scoreOf={(w) => liveScore(w, outcomes)} onEvents={onEvents} onTick={tick} onAction={act} />
+        scoreOf={(w) => liveScore(w, outcomes)} onEvents={onEvents} onTick={tick} onAction={act} onPause={pause} />
       {hud && screen === "world" && (
         <Hud {...hud} action={panel ? null : hud.action} toast={toast} muted={saved.muted} onAction={act}
-          onMute={() => save({ ...saved, muted: !saved.muted })} onPause={() => !panel && !busy && openPanel({ kind: "pause" })} />
+          onMute={() => save({ ...saved, muted: !saved.muted })} onPause={pause} />
       )}
       {encounter && (
         <EncounterPanel

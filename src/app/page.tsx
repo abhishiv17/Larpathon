@@ -1,7 +1,11 @@
 import Link from "next/link";
 import { CampusScene } from "@/components/home/campus-scene";
 import { Hero } from "@/components/home/hero";
+import { HomeMotion } from "@/components/home/home-motion";
+import { HowToPlay } from "@/components/home/how-to-play";
 import { KabirTry } from "@/components/home/kabir-try";
+import { Narrator } from "@/components/narrator";
+import { LINES } from "@/game/tikku";
 import { NightClock } from "@/components/home/night-clock";
 import "./home.css";
 
@@ -14,6 +18,7 @@ const MODES = [
 export default function Home() {
   return (
     <>
+      <HomeMotion />
       <NightClock />
       <main className="home">
         <Hero />
@@ -67,6 +72,8 @@ export default function Home() {
           </div>
         </section>
 
+        <HowToPlay />
+
         <div className="home-sunrise" aria-hidden="true" />
 
         <div className="home-morning">
@@ -118,6 +125,7 @@ export default function Home() {
           </section>
 
           <footer className="home-foot">
+            <Narrator size="large" {...LINES.readAll} fuse={0} minutes={540} />
             <Link className="button primary home-play" href="/play">Play now</Link>
             <p>
               Made for Larpathon, December 2026.{" "}

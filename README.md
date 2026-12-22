@@ -13,7 +13,13 @@ Made for Larpathon, 22 December 2026. Problem statement: *Turn Your Real Problem
 
 ## How to play
 
-Move with WASD, the arrow keys, or by dragging. Press E, or tap the button, to act.
+| | Keyboard | Mouse | Phone |
+|---|---|---|---|
+| **Walk** | WASD or arrow keys | Click where to go, or hold and lead with the cursor | Joystick, bottom left |
+| **Act** | E | Click what has the green ring | Orange button |
+| **Pause** | Esc | Pause, top right | Pause, top right |
+
+The [homepage](https://larpathon-rho.vercel.app/#how) has a practice room and the full list.
 
 | | |
 |---|---|
@@ -83,7 +89,7 @@ npm run dev                  # http://localhost:3000
 
 `npm test` covers the world, scoring, model switching and security rules. `npm run check` tests the submission requirements.
 
-**Stack:** Next.js, React, TypeScript, a hand-written canvas renderer, synthesised sound with joke effects made in [ZzFX](https://github.com/KilledByAPixel/ZzFX) (MIT), and GSAP for the result reveal. No game engine, image files in the game, or database. The answer key travels through the browser encrypted, so it can't be read or changed there.
+**Stack:** Next.js, React, TypeScript, a hand-written canvas renderer, synthesised sound with joke effects made in [ZzFX](https://github.com/KilledByAPixel/ZzFX) (MIT), GSAP for the result reveal, and Lenis for scrolling the homepage. No game engine, image files in the game, or database. The answer key travels through the browser encrypted, so it can't be read or changed there.
 
 ## Known limits
 
