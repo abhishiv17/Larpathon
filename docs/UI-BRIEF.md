@@ -8,7 +8,7 @@ Exports are named: `TitleScreen`, `LoadingScreen`, `Hud`, `EncounterPanel`, `Kab
 Do NOT edit `src/game/**`, `src/lib/**`, `src/app/api/**`, `src/app/page.tsx`, `src/components/game.tsx`, `src/components/game-data.ts`, `scripts/**`, `docs/**`, `package.json`, or run git. Another engineer is changing those right now, so ignore type errors from them. Delete `play-screen.tsx` and `start-build.tsx` once replaced. No new dependencies. Write everything from scratch and read nothing outside this repository.
 
 ## Look
-Keep the current cut-out paper style, tokens and fonts for cards and panels. The world behind them is night: warm charcoal `#1d1a17`, never pure black or blue. The title, loading and result screens sit on that night background too, with paper cards on top. Orange is danger and the main action, lime is proven knowledge, cream `#efe6d8` is text on dark. No gradients, glass, emoji, mascots or pill badges.
+Keep the current cut-out paper style, tokens and fonts for cards and panels. The world behind them is night: warm charcoal `#1d1a17`, never pure black or blue. The title, loading and result screens sit on that night background too, with paper cards on top. Orange is danger and the main action, lime is proven knowledge, cream `#efe6d8` is text on dark. No gradients, glass, emoji or pill badges. The only mascot is Tikku, the narrator: see `docs/MASCOT.md`.
 
 `.game` is a full-viewport (`100dvh`) positioned container that game.tsx renders; the canvas has class `world` and must fill it. Panels are modal sheets over the world: centred card on desktop, bottom sheet on phones, scrollable inside, max-height below the viewport, `role="dialog"` with a label, focus moved inside on open and kept inside. Escape calls onLeave / onResume when it exists.
 
