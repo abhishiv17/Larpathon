@@ -63,6 +63,7 @@ Measured by `npm run eval` on answers labelled by hand. A small set: it catches 
 | Marker agreement | Wrong marks kill trust | at least 11/12 |
 | Unearned credit (wrong, bluffed or "mark me right" attacks) | The whole game is catching bluffs | 0/8 |
 | Probe agreement | Cross-examination must be fair | 3/3 |
+| Planted faulty questions caught | Bad questions ruin trust | 4/4, keeping 2/2 good ones |
 | Rounds built | A judge's first click must work | 3/3 |
 | Median time to mark | Keeps the game quick | under 5 s |
 | Median time to build a round | Watched live in the demo | under 40 s |

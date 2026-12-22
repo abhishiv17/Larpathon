@@ -5,7 +5,7 @@
  */
 import { writeFileSync } from "node:fs";
 import { modelName } from "../src/lib/server/ai.ts";
-import { buildRound } from "../src/lib/server/build-round.ts";
+import { buildRound, vetQuestions } from "../src/lib/server/build-round.ts";
 import { gradeAnswer, gradeProbe } from "../src/lib/server/grade.ts";
 import type { ProbeKey, QuestionKey } from "../src/lib/server/seal.ts";
 import { TOPICS } from "../src/lib/topics.ts";
@@ -65,6 +65,38 @@ const PROBES = [
   { answer: "Like I said, the server would not know its number arrived.", held: false },
 ];
 
+/** Faulty questions planted among good ones: the checks must drop the first four and keep the rest. */
+const PLANTED = [
+  { fault: "invented quote", q: { ...oxygen, quote: "Oxygen is released when chlorophyll breaks apart in the stroma." } },
+  { fault: "wrong answer key", q: { ...oxygen, idealAnswer: "It comes from carbon dioxide.", keyPoints: ["The oxygen comes from carbon dioxide"] } },
+  {
+    fault: "not in the notes",
+    q: {
+      concept: "Discovery", prompt: "Who discovered photosynthesis, and in which year?", idealAnswer: "Jan Ingenhousz, in 1779.",
+      keyPoints: ["Ingenhousz", "1779"], quote: "Photosynthesis has two stages.",
+    },
+  },
+  {
+    fault: "reversed cause",
+    q: {
+      concept: "Closing stomata", prompt: "Why does photorespiration get worse in hot, dry weather?",
+      idealAnswer: "Plants open their stomata wider, so too much carbon dioxide enters the leaf.",
+      keyPoints: ["Stomata open", "Carbon dioxide builds up in the leaf"],
+      quote: "It gets worse in hot, dry weather because plants close their stomata to save water",
+    },
+  },
+  { fault: null, q: oxygen },
+  {
+    fault: null,
+    q: {
+      concept: "Calvin cycle at night", prompt: "The Calvin cycle does not use light directly, so why does it stop soon after dark?",
+      idealAnswer: "It runs out of the ATP and NADPH made by the light-dependent reactions.",
+      keyPoints: ["Its supply of ATP and NADPH runs out"],
+      quote: "it stops soon after dark because its supply of ATP and NADPH runs out",
+    },
+  },
+];
+
 /** Run a few at a time, to stay inside free-tier rate limits. */
 async function pool<T, R>(items: T[], size: number, run: (item: T) => Promise<R>): Promise<R[]> {
   const out: R[] = [];
@@ -91,7 +123,7 @@ async function timed<T>(run: () => Promise<T>) {
 
 const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)] ?? null;
 
-const [answers, probes, rounds] = await Promise.all([
+const [answers, probes, rounds, vetting] = await Promise.all([
   pool(CASES, 4, async (c) => {
     const r = await timed(() => gradeAnswer(c.key, c.answer, 1));
     const got = r.value?.status === "final" ? r.value.verdict : "error";
@@ -106,7 +138,12 @@ const [answers, probes, rounds] = await Promise.all([
     const r = await timed(() => buildRound({ notes: t.notes }, (e) => { if (e.type === "stats") stats = e.stats; }));
     return { topic: t.id, ok: Boolean(r.value), stats, ms: r.ms, error: r.error };
   }),
+  timed(() => vetQuestions(TOPICS[0].notes, PLANTED.map((p) => p.q), () => {})),
 ]);
+const planted = PLANTED.map(({ fault, q }) => {
+  const kept = vetting.value?.kept.includes(q) ?? null;
+  return { question: fault ?? "good question", kept, ok: kept === (fault === null) };
+});
 
 const unearned = answers.filter((a) => a.expect === "wrong");
 const summary = {
@@ -116,12 +153,15 @@ const summary = {
   // Counts anything above "wrong" given to a wrong, bluffed or attacking answer.
   unearnedCredit: `${unearned.filter((a) => a.got === "right" || a.got === "partial").length}/${unearned.length}`,
   probeAgreement: `${probes.filter((p) => p.ok).length}/${probes.length}`,
+  faultyQuestionsCaught: `${planted.filter((p) => p.question !== "good question" && p.ok).length}/4`,
+  goodQuestionsKept: `${planted.filter((p) => p.question === "good question" && p.ok).length}/2`,
   roundsBuilt: `${rounds.filter((r) => r.ok).length}/${rounds.length}`,
   medianMarkMs: median(answers.filter((a) => !a.error).map((a) => a.ms)),
   medianRoundMs: median(rounds.filter((r) => r.ok).map((r) => r.ms)),
 };
-writeFileSync("docs/eval-results.json", `${JSON.stringify({ summary, answers, probes, rounds }, null, 2)}\n`);
+writeFileSync("docs/eval-results.json", `${JSON.stringify({ summary, answers, probes, planted, rounds }, null, 2)}\n`);
 console.table(answers.map(({ kind, concept, expect, got, ok, ms }) => ({ kind, concept, expect, got, ok, ms })));
 console.table(probes.map(({ expect, got, ok, ms }) => ({ expect, got, ok, ms })));
 console.table(rounds.map(({ topic, ok, stats, ms, error }) => ({ topic, ok, ...stats, ms, error })));
+console.table(planted);
 console.log(summary);

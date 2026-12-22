@@ -50,6 +50,60 @@ Answer each question in one or two sentences using only the notes. Set answerabl
 const COMPARE_SYSTEM = `You check an answer key. ${DATA_RULE}
 For each item, agrees is true only if the independent answer and the key say the same thing in substance and every key point is supported by the notes. If they conflict, or the key demands something the question did not ask, agrees is false.`;
 
+type Drafted = z.infer<typeof Draft>["questions"][number];
+
+/** Drops every question the notes do not back up, or that a second AI answers differently. */
+export async function vetQuestions(
+  notes: string,
+  drafted: Drafted[],
+  emit: (event: RoundEvent) => void,
+  signal?: AbortSignal,
+): Promise<{ kept: Drafted[]; stats: PipelineStats }> {
+  const stats: PipelineStats = { drafted: drafted.length, quoteRejected: 0, blindRejected: 0, kept: 0 };
+  emit({ type: "stats", stats: { ...stats } });
+
+  emit({ type: "stage", stage: "quote", message: "Checking every quote is really in your notes" });
+  const quoted = drafted
+    .filter((q) => q.keyPoints.length > 0 && quoteIsReal(q.quote, notes))
+    .map((q, id) => ({ id, q }));
+  stats.quoteRejected = drafted.length - quoted.length;
+  emit({ type: "stats", stats: { ...stats } });
+  if (quoted.length === 0) return { kept: [], stats };
+
+  emit({ type: "stage", stage: "blind", message: "A second AI is sitting the test without the answers" });
+  const blind = await ask({
+    schema: Blind,
+    system: BLIND_SYSTEM,
+    input: { notes, questions: quoted.map(({ id, q }) => ({ id, prompt: q.prompt })) },
+    signal,
+  });
+  const answers = new Map(blind.answers.filter((a) => a.answerable).map((a) => [a.id, a.answer]));
+  const answered = quoted.filter(({ id }) => answers.has(id));
+  const compared = answered.length
+    ? await ask({
+        schema: Compare,
+        system: COMPARE_SYSTEM,
+        input: {
+          notes,
+          items: answered.map(({ id, q }) => ({
+            id,
+            question: q.prompt,
+            key: q.idealAnswer,
+            keyPoints: q.keyPoints,
+            independentAnswer: answers.get(id),
+          })),
+        },
+        signal,
+      })
+    : { results: [] };
+  const agreed = new Set(compared.results.filter((r) => r.agrees).map((r) => r.id));
+  const kept = answered.filter(({ id }) => agreed.has(id)).map(({ q }) => q);
+  stats.blindRejected = quoted.length - kept.length;
+  stats.kept = kept.length;
+  emit({ type: "stats", stats: { ...stats } });
+  return { kept, stats };
+}
+
 export async function buildRound(
   source: { notes: string; previous?: QuestionKey[] },
   emit: (event: RoundEvent) => void,
@@ -57,7 +111,6 @@ export async function buildRound(
 ): Promise<Round> {
   const { notes, previous } = source;
   const count = previous?.length ?? 6;
-  const stats: PipelineStats = { drafted: 0, quoteRejected: 0, blindRejected: 0, kept: 0 };
 
   emit({ type: "stage", stage: "draft", message: "Writing questions from your notes" });
   const draft = await ask({
@@ -66,49 +119,7 @@ export async function buildRound(
     input: { notes, ...(previous && { previous: previous.map((p) => ({ concept: p.concept, question: p.prompt })) }) },
     signal,
   });
-  const drafted = draft.questions.slice(0, count);
-  stats.drafted = drafted.length;
-  emit({ type: "stats", stats: { ...stats } });
-
-  emit({ type: "stage", stage: "quote", message: "Checking every quote is really in your notes" });
-  const quoted = drafted
-    .filter((q) => q.keyPoints.length > 0 && quoteIsReal(q.quote, notes))
-    .map((q, id) => ({ id, ...q }));
-  stats.quoteRejected = drafted.length - quoted.length;
-  emit({ type: "stats", stats: { ...stats } });
-  if (quoted.length === 0) throw new AppError(502, "The AI could not back up its questions. Try again.");
-
-  emit({ type: "stage", stage: "blind", message: "A second AI is sitting the test without the answers" });
-  const blind = await ask({
-    schema: Blind,
-    system: BLIND_SYSTEM,
-    input: { notes, questions: quoted.map(({ id, prompt }) => ({ id, prompt })) },
-    signal,
-  });
-  const answers = new Map(blind.answers.filter((a) => a.answerable).map((a) => [a.id, a.answer]));
-  const answered = quoted.filter((q) => answers.has(q.id));
-  const compared = answered.length
-    ? await ask({
-        schema: Compare,
-        system: COMPARE_SYSTEM,
-        input: {
-          notes,
-          items: answered.map((q) => ({
-            id: q.id,
-            question: q.prompt,
-            key: q.idealAnswer,
-            keyPoints: q.keyPoints,
-            independentAnswer: answers.get(q.id),
-          })),
-        },
-        signal,
-      })
-    : { results: [] };
-  const agreed = new Set(compared.results.filter((r) => r.agrees).map((r) => r.id));
-  const kept = answered.filter((q) => agreed.has(q.id));
-  stats.blindRejected = quoted.length - kept.length;
-  stats.kept = kept.length;
-  emit({ type: "stats", stats: { ...stats } });
+  const { kept, stats } = await vetQuestions(notes, draft.questions.slice(0, count), emit, signal);
   if (kept.length < Math.min(3, count))
     throw new AppError(502, "Too few questions passed the checks. Try again, or add more detail to your notes.");
 
