@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { PAYOFF, summarize, zoneOf } from "../src/lib/score.ts";
 import { quoteIsReal } from "../src/lib/server/quote.ts";
-import { seal, unseal, type QuestionKey } from "../src/lib/server/seal.ts";
+import { seal, sealVersion, unseal, type QuestionKey } from "../src/lib/server/seal.ts";
 import { afterProbe, decideVerdict } from "../src/lib/server/verdict.ts";
 import type { Stake } from "../src/lib/types.ts";
 
@@ -67,4 +67,15 @@ test("sealed keys hide the answer and reject tampering", () => {
   assert.throws(() => unseal(raw.toString("base64url"), "question"), /expired/);
   assert.throws(() => unseal("garbage", "question"), /expired/);
   assert.throws(() => unseal(token, "probe"), /does not match/);
+});
+
+test("a new secret gives a new version, so a cached level is never locked with an old one", () => {
+  const before = process.env.SEAL_SECRET;
+  process.env.SEAL_SECRET = "one";
+  const one = sealVersion();
+  assert.equal(sealVersion(), one);
+  process.env.SEAL_SECRET = "two";
+  assert.notEqual(sealVersion(), one);
+  if (before === undefined) delete process.env.SEAL_SECRET;
+  else process.env.SEAL_SECRET = before;
 });

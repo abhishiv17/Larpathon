@@ -25,7 +25,7 @@ Larpathon, 22 December 2026. **Hard cutoff 6:00 PM IST. Aim for 5:30.** Run `npm
 
 | Criterion | Weight | Evidence |
 |---|---|---|
-| Does it actually work? | 40 | Live link, a full run on desktop and phone, 35 tests |
+| Does it actually work? | 40 | Live link, a full run on desktop and phone, 36 tests |
 | AI execution and craft | 30 | Five AI jobs with code checks between them; `docs/eval-results.json` |
 | Speed and scope | 20 | Commit history, live deployment, nothing half-built on screen |
 | Demo clarity | 10 | The video |
@@ -34,7 +34,7 @@ Larpathon, 22 December 2026. **Hard cutoff 6:00 PM IST. Aim for 5:30.** Run `npm
 
 | When | Works /40 | AI /30 | Scope /20 | Demo /10 | Total | Why |
 |---|---|---|---|---|---|---|
-| Playable locally | 20 | 30 | 8 | 0 | 58 | All three modes played to the end locally. AI targets met. Not live, no video |
+| Playable locally | 20 | 30 | 8 | 0 | 58 | All three modes played to the end locally. AI targets met. Live now, no video |
 
 Next points: deploy (+12 scope, up to +10 works), a stranger finishing a run on their phone (+10 works), the video (+10 demo).
 

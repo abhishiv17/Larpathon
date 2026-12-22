@@ -4,7 +4,7 @@ import { modelsFor } from "@/lib/server/ai";
 import { buildRound } from "@/lib/server/build-round";
 import { AppError } from "@/lib/server/errors";
 import { errorResponse, limit, publicError, readBody, sealedField } from "@/lib/server/http";
-import { unseal } from "@/lib/server/seal";
+import { sealVersion, unseal } from "@/lib/server/seal";
 import { dayKey, topicOfDay } from "@/lib/daily";
 import { TOPICS } from "@/lib/topics";
 import type { Round, RoundEvent } from "@/lib/types";
@@ -28,12 +28,13 @@ const Body = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("rematch"), sealed: z.array(sealedField).min(1).max(6) }),
 ]);
 
-/** Built once per day and shared, so everyone plays the same level. */
-const dailyRound = unstable_cache(
-  async (day: string) => buildRound({ notes: topicOfDay(day).notes, count: 6 }, () => {}),
-  ["daily-round-v2"],
-  { revalidate: 172_800 },
-);
+/** Built once per day and shared, so everyone plays the same level. A new secret needs a new level. */
+const dailyRound = (day: string) =>
+  unstable_cache(
+    () => buildRound({ notes: topicOfDay(day).notes, count: 6 }, () => {}),
+    ["daily-round-v3", day, sealVersion()],
+    { revalidate: 172_800 },
+  )();
 
 type Making = (emit: (event: RoundEvent) => void, signal: AbortSignal) => Promise<Round>;
 

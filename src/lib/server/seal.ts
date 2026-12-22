@@ -33,6 +33,11 @@ function secret(): Buffer {
   return createHash("sha256").update(`sure:seal:${source}`).digest();
 }
 
+/** Changes whenever the secret does, so nothing sealed with an old secret is served from a cache. */
+export function sealVersion(): string {
+  return createHash("sha256").update("sure:version").update(secret()).digest("hex").slice(0, 12);
+}
+
 export function seal(value: Sealed): string {
   const iv = randomBytes(12);
   const cipher = createCipheriv("aes-256-gcm", secret(), iv);

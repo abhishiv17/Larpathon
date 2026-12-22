@@ -386,10 +386,10 @@ export function Game({ topics, daily, initialMode }: {
     const originals = pages.map((p) => run.round.questions[p]);
     // Fresh questions on the weakest ideas, so nobody can recite an answer they just read.
     const paper = await load({ kind: "rematch", sealed: originals.map((q) => q.sealed) });
-    if (!paper) return;
-    // If the checks dropped one, the original question fills the gap.
-    const missing = originals.slice(0, originals.length - paper.questions.length);
-    const questions = [...paper.questions, ...missing];
+    if (abort.current?.signal.aborted) return; // They went home.
+    // If the checks dropped a question, or all of them, the originals fill the gap. The exam always happens.
+    const fresh = paper?.questions ?? [];
+    const questions = [...fresh, ...originals.slice(0, originals.length - fresh.length)];
     setExam({ questions, pages, outcomes: [] });
     openPanel({ kind: "encounter", source: "exam", page: 0, step: { kind: "answer", prompt: questions[0].prompt, draft: "" } });
   }

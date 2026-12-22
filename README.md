@@ -88,6 +88,7 @@ npm run dev                  # http://localhost:3000
 - Building a level takes about 10-20 seconds.
 - The free AI tiers have daily limits. When they and the backup run out, the game says the AI is busy.
 - Rate limits are per server instance, so they slow abuse rather than stop it.
+- If fresh exam questions fail their checks, the exam uses the original question for that page.
 - A run is lost if you refresh. Best scores stay in your browser.
 
 ## How we built it
