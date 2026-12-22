@@ -23,7 +23,7 @@ Tikku, the ticking bomb from the game, tells the story as the game's maker. Its 
 | 79-87s | Tikku, then the title and the link | "Better to go blank in here, than in there. Real AI! Built today! Live right now. Nine AM. Tick. Tock." |
 
 ## How it was made
-- **Footage:** the real game, recorded at normal speed by a script that plays it. Waits are cut. To save filming time, the game clock was moved on to about 8:30 for rush hour and the back doors, the player was put by the pages and the exam hall for the exam, and Doubts were moved aside for rapid fire and the exam. The AI wrote the level once and every scene reuses it. The marking and the exam were live.
+- **Footage:** the real game, recorded and shown at normal speed, except two seconds of slow motion before the bell. A script plays it. Waits are cut. To save filming time, the game clock was moved on to about 8:30 for rush hour and the back doors, the player was put by the pages and the exam hall for the exam, and Doubts were moved aside for rapid fire and the exam. The AI wrote the level once and every scene reuses it. The marking and the exam were live.
 - **Voice:** computer-generated.
 - **Music:** made for this film from ticks, heartbeats and a bell. The jokes are the game's own sounds.
 - **Edit:** Remotion and ffmpeg, with Claude.
