@@ -15,7 +15,8 @@
 **The game:** cross a campus at night and collect pages of your own notes. Skim them, which feels great, or explain them, which works. Whatever you only *think* you know comes back as a Doubt and hunts you, until the professor asks about your weakest pages at 9 AM.
 
 - **Play:** https://larpathon-rho.vercel.app (or go [straight into the game](https://larpathon-rho.vercel.app/play)). No sign-up. Works on a computer or a phone.
-- **Video:** _link coming_
+- **Video:** https://www.youtube.com/watch?v=9K74S3YM31A (89 seconds)
+- **Devpost:** https://devpost.com/software/9-am
 
 <p align="center">
   <img src="docs/media/play.gif" alt="A run: skimming a page, being followed by Doubts, rush hour in the corridor, then the result: felt 100% ready, was 25%" width="100%">

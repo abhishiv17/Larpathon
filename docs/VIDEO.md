@@ -28,5 +28,5 @@ Tikku, the ticking bomb from the game, tells the story as the game's maker. Its 
 - **Music:** made for this film from ticks, heartbeats and a bell. The jokes are the game's own sounds.
 - **Edit:** Remotion and ffmpeg, with Claude.
 
-## After
-Upload to YouTube as **Public**, not Unlisted or Private. Open the link in a private window to check it, then paste it into "Video demo link" on Devpost's Project details page.
+## Where it is
+https://www.youtube.com/watch?v=9K74S3YM31A, public, and set as the "Video demo link" on Devpost.

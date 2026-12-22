@@ -12,6 +12,8 @@
 
 **Links:** https://larpathon-rho.vercel.app and https://github.com/abhishiv17/Larpathon
 
+**Video:** https://www.youtube.com/watch?v=9K74S3YM31A
+
 **The problem and the solution, in two sentences:** The night before an exam I reread my notes, feel ready, and then go blank in the hall, because recognising something is not the same as knowing it. 9 AM turns that into a game: skimming fills a "Feels ready" meter that lies and spawns Doubts that hunt you, and the only way to beat them is what works in real life, explaining each idea in your own words before the exam.
 
 ## Project story
