@@ -32,7 +32,7 @@ Move with WASD, the arrow keys, or by dragging. Press E, or tap the button, to a
 
 Fall asleep three times and you sleep until the exam.
 
-**Modes:** The Night Before (6 pages, 11 PM to 9 AM), Last Hour (3 pages, faster Doubts), Daily Campus (the same level for everyone, new each day).
+**Modes:** The Night Before (6 pages, 11 PM to 9 AM), Last Hour (3 pages, faster Doubts), Daily Campus (the same level for everyone, new each day). After a Daily Campus, **Challenge a friend** copies a link with your score, so they can try to beat it on the same map and pages.
 
 ## The twist
 

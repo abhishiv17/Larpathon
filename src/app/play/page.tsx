@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { Game } from "@/components/game";
 import type { Mode } from "@/game/ui-types";
+import { readChallenge } from "@/lib/challenge";
 import { dayKey, topicOfDay } from "@/lib/daily";
 import { TOPICS } from "@/lib/topics";
 
@@ -17,11 +18,13 @@ function readMode(value: string | string[] | undefined): Mode {
 async function Today({ searchParams }: { searchParams: Search }) {
   await connection(); // The daily level depends on today's date.
   const day = dayKey();
+  const params = await searchParams;
   return (
     <Game
       topics={TOPICS.map(({ id, title, subject }) => ({ id, title, subject }))}
       daily={{ day, topic: topicOfDay(day).title }}
-      initialMode={readMode((await searchParams).mode)}
+      initialMode={readMode(params.mode)}
+      challenge={readChallenge(params, day)}
     />
   );
 }

@@ -5,6 +5,7 @@ import { PLACES, placeAt, type StationId } from "@/game/map";
 import { finish, liveScore } from "@/game/result";
 import { play as playSound } from "@/game/sound";
 import { fuseLeft, LINES, restingMood, type Line } from "@/game/tikku";
+import { challengePath, type Challenge } from "@/lib/challenge";
 import type { EncounterStep, HudProps, LoadingProps, Mode, RapidProps, RunResult } from "@/game/ui-types";
 import {
   askArjun, askMeera, changeFocus, clockText, createWorld, examPages, explainCost, explained, feelsReady,
@@ -62,10 +63,11 @@ function readStore() {
   }
 }
 
-export function Game({ topics, daily, initialMode }: {
+export function Game({ topics, daily, initialMode, challenge }: {
   topics: { id: string; title: string; subject: string }[];
   daily: { day: string; topic: string };
   initialMode: Mode;
+  challenge: Challenge | null;
 }) {
   const raw = useSyncExternalStore(noSubscription, readStore, () => null);
   const [changed, setChanged] = useState<Saved>();
@@ -514,7 +516,7 @@ export function Game({ topics, daily, initialMode }: {
   if (screen === "title")
     return (
       <TitleScreen topics={topics} dailyTopic={daily.topic} notes={saved.notes} best={saved.best}
-        initialMode={request?.mode ?? initialMode}
+        initialMode={request?.mode ?? initialMode} challenge={challenge}
         onNotes={(notes) => save({ ...saved, notes })} onStart={start} />
     );
   if (screen === "loading")
@@ -531,6 +533,8 @@ export function Game({ topics, daily, initialMode }: {
   if (screen === "result" && result)
     return (
       <ResultScreen mode={run.mode} topic={run.round.title} result={result.run} best={result.best} isBest={result.isBest}
+        challengePath={run.mode === "daily" ? challengePath(daily.day, result.run.score) : null}
+        rival={run.mode === "daily" && challenge && challenge !== "over" ? challenge.score : null}
         onAgain={() => request && start(request.mode, request.request)} onHome={home} />
     );
 

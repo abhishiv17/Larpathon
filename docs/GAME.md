@@ -22,6 +22,6 @@
 
 **Places.** Your room (nap), Kabir's room (bluffing game), Canteen (chai), Library (explaining is quicker, Doubts are slower), Computer lab, Courtyard (dark, Doubts are faster), Exam hall (go in early if you dare).
 
-**Modes.** *The Night Before*: 11 PM to 9 AM, six pages. *Last Hour*: 8 AM, three pages, faster Doubts. *Daily Campus*: the same map and topic for everyone, new each day.
+**Modes.** *The Night Before*: 11 PM to 9 AM, six pages. *Last Hour*: 8 AM, three pages, faster Doubts. *Daily Campus*: the same map and topic for everyone, new each day. A challenge link carries your score to a friend, and the result screen says who won.
 
 **AI mode.** AI turns your notes into the level's pages, Kabir's lines and the exam. A second AI checks them. AI marks free-text answers and writes follow-ups aimed at your answer. Code, not AI, decides verdicts, scores and everything in the world.

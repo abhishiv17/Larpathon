@@ -34,7 +34,7 @@ The night before an exam I reread my notes, feel ready, and then go blank in the
 
 **Tikku**, a worried little bomb whose fuse is the time you have left, narrates. The meter lies, but Tikku's face doesn't. At 9 AM the professor asks about your weakest pages, and you see two bars: *felt ready* and *actually ready*.
 
-There are eight places to explore and three modes: The Night Before, Last Hour (about three minutes) and Daily Campus, the same level for everyone each day. Use a built-in topic or paste your own notes.
+There are eight places to explore and three modes: The Night Before, Last Hour (about three minutes) and Daily Campus, the same level for everyone each day, so you can send a friend a challenge link with your score to beat. Use a built-in topic or paste your own notes.
 
 ## Where the AI is
 

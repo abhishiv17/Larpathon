@@ -15,7 +15,7 @@ const modes = [
   { id: "daily", label: "Daily Campus" },
 ] as const;
 
-export function TitleScreen({ topics, dailyTopic, notes, best, initialMode, onNotes, onStart }: TitleProps) {
+export function TitleScreen({ topics, dailyTopic, notes, best, initialMode, challenge, onNotes, onStart }: TitleProps) {
   const [mode, setMode] = useState<Mode>(initialMode);
   const [study, setStudy] = useState<{ kind: "notes" } | { kind: "topic"; topicId: string }>();
   const topic = topics.find(({ id }) => study?.kind === "topic" && study.topicId === id) ?? topics[0];
@@ -31,7 +31,11 @@ export function TitleScreen({ topics, dailyTopic, notes, best, initialMode, onNo
       <div className="title-intro">
         <Narrator size="large" {...LINES.intro} fuse={1} minutes={-60} />
         <h1 id="title-heading" className="title-clock mono">9 <span>AM</span></h1>
-        <p>You reread your notes, feel ready, then go blank.</p>
+        {challenge === null && <p>You reread your notes, feel ready, then go blank.</p>}
+        {challenge === "over" && <p>That challenge has ended. Today has a new campus, so set the score to beat.</p>}
+        {challenge && challenge !== "over" && (
+          <p>A friend scored <strong className="mono">{challenge.score}</strong> on today’s campus. Same map, same pages. Beat it.</p>
+        )}
         <p className="controls"><kbd>WASD</kbd> / arrows or drag to move. <kbd>E</kbd> to act.</p>
         <p className="controls"><Link className="text-link" href="/">How the game works</Link></p>
       </div>

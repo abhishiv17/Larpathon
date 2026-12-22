@@ -4,6 +4,7 @@ import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { useEffect, useRef, useState } from "react";
 import type { Mode, ResultProps } from "@/game/ui-types";
+import { versus } from "@/lib/challenge";
 import { STAKES } from "@/lib/score";
 import type { Outcome } from "@/lib/types";
 import { resultLine } from "@/game/tikku";
@@ -67,9 +68,10 @@ function ReviewGroup({ label, outcomes }: { label: string; outcomes: Outcome[] }
   );
 }
 
-export function ResultScreen({ mode, topic, result, best, isBest, onAgain, onHome }: ResultProps) {
+export function ResultScreen({ mode, topic, result, best, isBest, challengePath, rival, onAgain, onHome }: ResultProps) {
   const { feltReady, actuallyReady, grade, larp, larpTitle, score, learned, total, banished, exam, outcomes } = result;
   const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "manual">("idle");
+  const [copying, setCopying] = useState<"result" | "challenge">("result");
   const shareField = useRef<HTMLTextAreaElement>(null);
   const root = useRef<HTMLElement>(null);
 
@@ -79,7 +81,7 @@ export function ResultScreen({ mode, topic, result, best, isBest, onAgain, onHom
     mm.add("(prefers-reduced-motion: no-preference)", () => {
       const q = gsap.utils.selector(root);
       const tl = gsap.timeline({ delay: 0.25 });
-      gsap.set(q(".grade, .result-stats > div, .result-actions"), { autoAlpha: 0 });
+      gsap.set(q(".grade, .result-stats > div, .result-actions, .versus"), { autoAlpha: 0 });
       gsap.set(q(".result-truth, .narrator"), { opacity: 0 }); // Not autoAlpha: screen readers read the whole headline at once.
       countUp(tl, q(".gauge-claimed")[0], feltReady, 0.9, "power3.out", 0); // confident and quick
       countUp(tl, q(".gauge-proven")[0], actuallyReady, 1.6, "power1.inOut", `>+${HOLD}`); // slow, honest
@@ -87,7 +89,7 @@ export function ResultScreen({ mode, topic, result, best, isBest, onAgain, onHom
         .fromTo(q(".grade"), { autoAlpha: 0, scale: 1.7, rotate: -8 },
           { autoAlpha: 1, scale: 1, rotate: 0, duration: 0.45, ease: "back.out(2.4)" }, "<")
         .fromTo(q(".result-stats > div"), { y: 12 }, { autoAlpha: 1, y: 0, duration: 0.35, stagger: 0.07, ease: "power2.out" }, ">-0.1")
-        .to(q(".result-actions"), { autoAlpha: 1, duration: 0.3 }, "<0.15");
+        .to(q(".result-actions, .versus"), { autoAlpha: 1, duration: 0.3 }, "<0.15");
       // Any click or key skips to the end, but not a key still held from the last answer.
       const el = root.current;
       const skip = (e: Event) => {
@@ -101,28 +103,34 @@ export function ResultScreen({ mode, topic, result, best, isBest, onAgain, onHom
       };
     });
   }, { scope: root });
-  const shareText = [
+  const resultText = [
     `9 AM | ${modeLabels[mode]} | ${topic}`,
     `Felt ready ${feltReady}% | Actually ready ${actuallyReady}% | Grade ${grade}`,
     `LARP score ${larp}/100 (${larpTitle}) | Run score ${score} | Best ${best}`,
     `Pages learned ${learned}/${total} | Doubts faced ${banished}`,
   ].join("\n");
+  const shareText = copying === "result" ? resultText : challengeText();
+
+  function challengeText() {
+    return `I scored ${score} on today’s 9 AM campus. Same map, same pages. Beat me: ${window.location.origin}${challengePath}`;
+  }
 
   useEffect(() => {
     if (copyStatus === "manual") {
       shareField.current?.focus();
       shareField.current?.select();
     }
-  }, [copyStatus]);
+  }, [copyStatus, copying]);
 
-  async function copyResult() {
+  async function copy(what: "result" | "challenge") {
+    setCopying(what);
     if (copyStatus === "manual") {
       shareField.current?.focus();
       shareField.current?.select();
       return;
     }
     try {
-      await navigator.clipboard.writeText(shareText);
+      await navigator.clipboard.writeText(what === "result" ? resultText : challengeText());
       setCopyStatus("copied");
     } catch {
       setCopyStatus("manual");
@@ -153,17 +161,23 @@ export function ResultScreen({ mode, topic, result, best, isBest, onAgain, onHom
           <div><dt>Doubts faced</dt><dd><strong className="mono">{banished}</strong></dd></div>
         </dl>
       </div>
+      {rival !== null && <p className="versus" data-won={score > rival || undefined}>{versus(score, rival)}</p>}
       <div className="actions result-actions">
         <button type="button" className="button primary" onClick={onAgain}>Play again</button>
-        <button type="button" className="button" onClick={copyResult}>
-          {copyStatus === "manual" ? "Select result text" : copyStatus === "copied" ? "Copied" : "Copy result"}
+        {challengePath && (
+          <button type="button" className="button" onClick={() => copy("challenge")}>
+            {copying === "challenge" && copyStatus === "copied" ? "Link copied" : "Challenge a friend"}
+          </button>
+        )}
+        <button type="button" className="button" onClick={() => copy("result")}>
+          {copyStatus === "manual" ? "Select result text" : copying === "result" && copyStatus === "copied" ? "Copied" : "Copy result"}
         </button>
         <button type="button" className="button" onClick={onHome}>Home</button>
       </div>
-      <p className="sr-only" role="status">{copyStatus === "copied" ? "Result copied." : ""}</p>
+      <p className="sr-only" role="status">{copyStatus !== "copied" ? "" : copying === "result" ? "Result copied." : "Challenge link copied."}</p>
       {copyStatus === "manual" && (
         <div className="card screen-sheet answer-field">
-          <label htmlFor="share-text">Copy your result from this box.</label>
+          <label htmlFor="share-text">Copy the text from this box.</label>
           <textarea id="share-text" ref={shareField} readOnly value={shareText} rows={4} />
         </div>
       )}

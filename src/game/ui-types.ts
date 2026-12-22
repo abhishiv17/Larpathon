@@ -1,4 +1,5 @@
 import type { Mood } from "./tikku";
+import type { Challenge } from "@/lib/challenge";
 import type { Outcome, PipelineStats, RoundRequest, Stage, Stake } from "@/lib/types";
 
 /** Props for every screen and panel. game.tsx owns all state; components only draw it. */
@@ -12,6 +13,8 @@ export type TitleProps = {
   notes: string;
   best: Record<Mode, number | null>;
   initialMode: Mode;
+  /** Set when a friend's link brought the player here. */
+  challenge: Challenge | null;
   onNotes: (notes: string) => void;
   /** Daily ignores the request and always uses today's topic. */
   onStart: (mode: Mode, request: RoundRequest) => void;
@@ -150,6 +153,10 @@ export type ResultProps = {
   result: RunResult;
   best: number;
   isBest: boolean;
+  /** Daily only: the link that dares a friend to beat this score. */
+  challengePath: string | null;
+  /** Daily only: the friend's score to beat. */
+  rival: number | null;
   onAgain: () => void;
   onHome: () => void;
 };
