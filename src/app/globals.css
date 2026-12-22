@@ -438,3 +438,4 @@ kbd {
 .card [tabindex="-1"]:focus-visible, [tabindex="-1"]:focus-visible { outline: none; box-shadow: none; }
 .sheet, dialog { scrollbar-width: thin; }
 @media (max-width: 400px) { .study-choices { grid-template-columns: 1fr; } }
+.text-link { color: inherit; font-weight: 700; text-underline-offset: .18em; }

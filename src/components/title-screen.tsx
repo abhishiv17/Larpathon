@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import type { Mode, TitleProps } from "@/game/ui-types";
 import type { RoundRequest } from "@/lib/types";
@@ -12,8 +13,8 @@ const modes = [
   { id: "daily", label: "Daily Campus" },
 ] as const;
 
-export function TitleScreen({ topics, dailyTopic, notes, best, onNotes, onStart }: TitleProps) {
-  const [mode, setMode] = useState<Mode>("hour");
+export function TitleScreen({ topics, dailyTopic, notes, best, initialMode, onNotes, onStart }: TitleProps) {
+  const [mode, setMode] = useState<Mode>(initialMode);
   const [study, setStudy] = useState<{ kind: "notes" } | { kind: "topic"; topicId: string }>();
   const topic = topics.find(({ id }) => study?.kind === "topic" && study.topicId === id) ?? topics[0];
   const usingNotes = study?.kind === "notes" || !topic;
@@ -29,6 +30,7 @@ export function TitleScreen({ topics, dailyTopic, notes, best, onNotes, onStart 
         <h1 id="title-heading" className="title-clock mono">9 <span>AM</span></h1>
         <p>You reread your notes, feel ready, then go blank.</p>
         <p className="controls"><kbd>WASD</kbd> / arrows or drag to move. <kbd>E</kbd> to act.</p>
+        <p className="controls"><Link className="text-link" href="/">How the game works</Link></p>
       </div>
       <form className="card title-sheet" onKeyDown={preventRepeatActivation} onSubmit={(event) => {
         event.preventDefault();

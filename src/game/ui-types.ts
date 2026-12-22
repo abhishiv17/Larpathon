@@ -10,6 +10,7 @@ export type TitleProps = {
   dailyTopic: string;
   notes: string;
   best: Record<Mode, number | null>;
+  initialMode: Mode;
   onNotes: (notes: string) => void;
   /** Daily ignores the request and always uses today's topic. */
   onStart: (mode: Mode, request: RoundRequest) => void;

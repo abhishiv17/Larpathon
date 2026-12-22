@@ -136,11 +136,11 @@ export function drawMap(): HTMLCanvasElement {
   return canvas;
 }
 
-export type View = { width: number; height: number; dpr: number };
+export type View = { width: number; height: number; dpr: number; /** Pixels per tile, when the default does not suit. */ tile?: number };
 export type Stick = { x: number; y: number; dx: number; dy: number } | null;
 
 export function tileSize(view: View): number {
-  return Math.max(30, Math.min(54, view.width / 15, view.height / 11));
+  return view.tile ?? Math.max(30, Math.min(54, view.width / 15, view.height / 11));
 }
 
 function figure(c: CanvasRenderingContext2D, x: number, y: number, s: number, hoodie: string, facing: number, bob: number) {

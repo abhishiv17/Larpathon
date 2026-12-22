@@ -60,9 +60,10 @@ function readStore() {
   }
 }
 
-export function Game({ topics, daily }: {
+export function Game({ topics, daily, initialMode }: {
   topics: { id: string; title: string; subject: string }[];
   daily: { day: string; topic: string };
+  initialMode: Mode;
 }) {
   const raw = useSyncExternalStore(noSubscription, readStore, () => null);
   const [changed, setChanged] = useState<Saved>();
@@ -425,6 +426,7 @@ export function Game({ topics, daily }: {
   if (screen === "title")
     return (
       <TitleScreen topics={topics} dailyTopic={daily.topic} notes={saved.notes} best={saved.best}
+        initialMode={request?.mode ?? initialMode}
         onNotes={(notes) => save({ ...saved, notes })} onStart={start} />
     );
   if (screen === "loading")
