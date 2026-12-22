@@ -2,9 +2,11 @@
 
 import { useEffect, useRef } from "react";
 import { drawMap, drawWorld, type View } from "@/game/draw";
+import { lightAt } from "@/game/rush";
+import { SIGNALS } from "@/game/map";
 import { createWorld, feelsReady, skim, step, type World } from "@/game/world";
 
-type SceneName = "night" | "skim" | "doubt" | "kabir";
+type SceneName = "night" | "skim" | "doubt" | "kabir" | "rush";
 
 /** A lap of the corridor and courtyard, with a page on three of its sides. */
 const LAP = [{ x: 26.5, y: 13.5 }, { x: 26.5, y: 20.5 }, { x: 19.3, y: 20.5 }, { x: 19.3, y: 13.5 }];
@@ -35,6 +37,13 @@ function setUp(scene: SceneName): World {
     doubtAt(1, 25.4, 14.6);
     doubtAt(2, 23.6, 11.4);
   }
+  if (scene === "rush") {
+    Object.assign(w.player, { x: 1, y: 13.5 });
+    w.minutes = w.rules.rushAt;
+    for (let i = 0; i < 30 * 13; i++) step(w, { x: 0, y: 0 }, 1 / 30); // Let the corridor fill up.
+    Object.assign(w.player, { x: 27.6, y: 13.9, safeUntil: 0 });
+    w.minutes = w.rules.rushAt + 60;
+  }
   if (scene === "kabir") {
     w.minutes = 210;
     Object.assign(w.player, { x: 14.2, y: 4.9 });
@@ -42,7 +51,7 @@ function setUp(scene: SceneName): World {
   return w;
 }
 
-/** The real game renderer. "night" plays itself; the others are single moments. */
+/** The real game renderer. "night" and "rush" move; the others are single moments. */
 export function CampusScene({ scene, label, onFeelsReady }: {
   scene: SceneName;
   label: string;
@@ -61,7 +70,7 @@ export function CampusScene({ scene, label, onFeelsReady }: {
     const dark = document.createElement("canvas");
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const view: View = { width: 1, height: 1, dpr: 1 };
-    const moving = scene === "night" && !calm;
+    const moving = (scene === "night" || scene === "rush") && !calm;
     let world = setUp(scene);
     let corner = 1, doneAt = 0, felt = -1, frame = 0, last = 0;
 
@@ -82,11 +91,20 @@ export function CampusScene({ scene, label, onFeelsReady }: {
       frame = requestAnimationFrame(loop);
       const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
       last = now;
+      if (scene === "rush") {
+        step(world, { x: 0, y: 0 }, dt);
+        world.focus = 100;
+        world.minutes = world.rules.rushAt + 60;
+        return draw();
+      }
       const p = world.player;
       const to = LAP[corner];
       const dx = to.x - p.x, dy = to.y - p.y, gap = Math.hypot(dx, dy);
+      // The hero student is careful: they wait for the green.
+      const light = SIGNALS.findIndex((x) => p.y < 15 && to.x > p.x && x > p.x && x - p.x < 0.6);
+      const waiting = light !== -1 && lightAt(light, world.time) !== "green";
       if (gap < 0.15) corner = (corner + 1) % LAP.length;
-      else step(world, { x: (dx / gap) * PACE, y: (dy / gap) * PACE }, dt);
+      else step(world, waiting ? { x: 0, y: 0 } : { x: (dx / gap) * PACE, y: (dy / gap) * PACE }, dt);
       const page = world.pages.find((q) => q.state === "missing" && Math.hypot(q.x - p.x, q.y - p.y) < 0.4);
       if (page) skim(world, page.index);
       world.focus = 100;
@@ -104,7 +122,7 @@ export function CampusScene({ scene, label, onFeelsReady }: {
     const resize = () => {
       const r = el.getBoundingClientRect();
       Object.assign(view, { width: r.width, height: r.height, dpr: Math.min(2, window.devicePixelRatio || 1) });
-      view.tile = scene === "night" ? Math.max(r.width / 34, r.height / 22) : Math.max(r.width / 13, r.height / 9);
+      view.tile = scene === "night" ? Math.max(r.width / 34, r.height / 22) : scene === "rush" ? Math.max(r.width / 30, r.height / 8) : Math.max(r.width / 13, r.height / 9);
       el.width = Math.round(r.width * view.dpr);
       el.height = Math.round(r.height * view.dpr);
       draw();

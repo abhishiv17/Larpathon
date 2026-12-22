@@ -6,7 +6,7 @@ import { feelsReady, type World } from "./world.ts";
 export function liveScore(w: World, outcomes: Pick<Outcome, "points">[]): number {
   const learned = w.pages.filter((p) => p.state === "learned").length;
   const points = outcomes.reduce((sum, o) => sum + o.points, 0);
-  return Math.max(0, learned * 100 + w.banished * 50 + w.kabirWins * 25 + points * 20);
+  return Math.max(0, learned * 100 + w.banished * 50 + w.kabirWins * 25 + Math.max(0, w.bestWave - 1) * 25 + points * 20);
 }
 
 export function finish(w: World, outcomes: Outcome[], exam: Outcome[]): RunResult {

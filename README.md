@@ -20,6 +20,12 @@ Move with WASD, the arrow keys, or by dragging. Press E, or tap the button, to a
 | **Doubts** | Walk through walls and drain your focus. Get close and press E to face one |
 | **Kabir** | Your confident friend. Sometimes right. Trust him or call his bluff |
 | **Chai, naps, the library** | Focus and time, traded against each other |
+| **Guards' lights** | Run a red and you're stopped. Catch greens in a row and you speed up |
+| **Rush hour** | Near the end everyone heads for the exam hall. Getting stuck in the crowd drains focus |
+| **Back doors** | Skip the corridor, if you can get past the dog |
+| **Meera and Arjun** | She keeps Doubts away for a while. He gets every light turned green. Both cost time |
+
+Fall asleep three times and you sleep until the exam.
 
 **Modes:** The Night Before (6 pages, 11 PM to 9 AM), Last Hour (3 pages, faster Doubts), Daily Campus (the same level for everyone, new each day).
 
@@ -60,7 +66,7 @@ We tested the backups before trusting them. `gpt-oss-20b` gave full marks to an 
 | Fairly sure | +2 | 0 | −2 |
 | Certain | +3 | −2 | −6 |
 
-Being honest about how sure you are is the best strategy, and a test proves it. Run score: 100 per page learned, 50 per Doubt faced, 25 per good read of Kabir, 20 per answer point, and 3 per percent on the exam. The **LARP score** is how much you claimed to know but didn't prove.
+Being honest about how sure you are is the best strategy, and a test proves it. Run score: 100 per page learned, 50 per Doubt faced, 25 per good read of Kabir, 25 for each extra green light in your best streak, 20 per answer point, and 3 per percent on the exam. The **LARP score** is how much you claimed to know but didn't prove.
 
 ## Run it
 

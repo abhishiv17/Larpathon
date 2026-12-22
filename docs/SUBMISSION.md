@@ -25,7 +25,7 @@ Larpathon, 22 December 2026. **Hard cutoff 6:00 PM IST. Aim for 5:30.** Run `npm
 
 | Criterion | Weight | Evidence |
 |---|---|---|
-| Does it actually work? | 40 | Live link, a full run on desktop and phone, 22 tests |
+| Does it actually work? | 40 | Live link, a full run on desktop and phone, 31 tests |
 | AI execution and craft | 30 | Five AI jobs with code checks between them; `docs/eval-results.json` |
 | Speed and scope | 20 | Commit history, live deployment, nothing half-built on screen |
 | Demo clarity | 10 | The video |
@@ -52,7 +52,7 @@ Next points: deploy (+12 scope, up to +10 works), a stranger finishing a run on 
 
 ## 4. Mechanics against the problem
 
-See the table in `docs/GAME.md`. It mirrors the brief's own example (game element, the problem, how you solve it).
+All four elements in the brief's example are in the game, adapted to our problem: the clock, a patience bar (Focus), shortcuts (back doors) and signal timing (guards' lights). The full table is in `docs/GAME.md`.
 
 ## 5. Devpost text
 
@@ -70,8 +70,9 @@ See the table in `docs/GAME.md`. It mirrors the brief's own example (game elemen
 | 10-20s | Level being built: AI writes, checks quotes, sits its own test |
 | 20-35s | Walk out, skim a page. Meter jumps. Something starts following you |
 | 35-55s | Doubt closes in. Face it, say "certain", get cross-examined |
-| 55-65s | Kabir explains something, very confidently. Call his bluff |
-| 65-82s | Exam hall, then the result: felt ready against actually ready |
+| 55-62s | Kabir explains something, very confidently. Call his bluff |
+| 62-72s | Rush hour: the bell, the crowd, a run of green lights |
+| 72-82s | Exam hall, then the result: felt ready against actually ready |
 | 82-90s | "Rereading feels like learning. 9 AM shows you the difference." |
 
 Record the level build once and cut the wait. Submit a logged-out check of every link.

@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { isSolid, MAP_H, MAP_W, START, STATIONS } from "../src/game/map.ts";
-import { clockText, createWorld, examPages, explained, EXAM_AT, feelsReady, judgedKabir, nearest, skim, step } from "../src/game/world.ts";
+import { isSolid, MAP_H, MAP_W, SHORTCUTS, SIGNALS, START, STATIONS } from "../src/game/map.ts";
+import { lightAt, REGULARS, WALK } from "../src/game/rush.ts";
+import { askArjun, askMeera, clockText, createWorld, examPages, explained, EXAM_AT, feelsReady, judgedKabir, nearest, skim, step } from "../src/game/world.ts";
 import type { Mode } from "../src/game/ui-types.ts";
 
 const still = { x: 0, y: 0 };
@@ -99,4 +100,112 @@ test("the clock reads correctly around midnight", () => {
   assert.equal(clockText(-60), "11:00 PM");
   assert.equal(clockText(0), "12:00 AM");
   assert.equal(clockText(EXAM_AT), "9:00 AM");
+});
+
+/** A quiet corridor, so a test only meets what it is about. */
+function corridor(x: number) {
+  const w = createWorld("hour", "a", 3);
+  Object.assign(w, { crowd: [], pings: [], rules: { ...w.rules, crowd: [0, 0] } });
+  Object.assign(w.player, { x, y: 13.5 });
+  return w;
+}
+const untilLight = (signal: number, light: string, from = 0) => {
+  let t = from;
+  while (lightAt(signal, t) !== light) t += 0.05;
+  return t;
+};
+
+test("running a red light costs time and sends you back; green lets you through", () => {
+  const w = corridor(SIGNALS[1] - 0.05);
+  w.time = untilLight(1, "red") + 0.1;
+  const before = w.minutes;
+  assert.ok(step(w, { x: 1, y: 0 }, 0.03).includes("stopped"));
+  assert.ok(w.player.x < SIGNALS[1] && w.minutes - before >= w.rules.cost.stopped);
+  const g = corridor(SIGNALS[1] - 0.05);
+  g.time = untilLight(1, "green", 6) + 0.1;
+  assert.deepEqual(step(g, { x: 1, y: 0 }, 0.03), []);
+  assert.ok(g.player.x > SIGNALS[1]);
+});
+
+test("one clean walk towards the exam hall catches every green", () => {
+  const w = corridor(SIGNALS[0] - 1);
+  w.time = 6 - 1 / WALK + 0.3;
+  let greens = 0;
+  for (let i = 0; i < 60 * 9 && w.player.x < 40; i++)
+    for (const e of step(w, { x: 1, y: 0 }, 1 / 60)) {
+      assert.notEqual(e, "stopped");
+      if (e === "green") greens++;
+    }
+  assert.equal(w.bestWave, SIGNALS.length);
+  assert.equal(greens, SIGNALS.length - 1);
+});
+
+test("pacing under one light is not a streak", () => {
+  const w = corridor(SIGNALS[1] - 0.1);
+  w.time = untilLight(1, "green", 6) + 0.1;
+  for (let i = 0; i < 40; i++) step(w, { x: i % 2 ? -1 : 1, y: 0 }, 0.04);
+  assert.equal(w.bestWave, 1);
+});
+
+test("in rush hour everyone pours out and heads for the hall", () => {
+  const w = createWorld("hour", "a", 3);
+  const early = w.crowd.length;
+  w.minutes = w.rules.rushAt;
+  const events = new Set<string>();
+  for (let i = 0; i < 30 * 20; i++) step(w, still, 1 / 30).forEach((e) => events.add(e));
+  assert.ok(events.has("rush") && w.crowd.length > early * 2);
+  assert.ok(w.crowd.filter((s) => s.dir === 1).length > w.crowd.length * 0.6);
+  // Nobody walks through a wall.
+  for (const s of w.crowd) assert.ok(!isSolid(s.x, s.y), `student at ${s.x},${s.y}`);
+  for (const s of REGULARS) assert.ok(!isSolid(s.x, s.y), s.line);
+});
+
+test("being stuck in the crowd slows you and drains focus", () => {
+  const clear = corridor(15), stuck = corridor(15);
+  stuck.crowd = [{ x: 15.2, y: 13.5, dir: 1, pace: 0, look: 0, phase: "walk", lane: 13.5, exit: { x: 41, y: 10 } }];
+  step(clear, { x: 1, y: 0 }, 0.05);
+  const events = step(stuck, { x: 1, y: 0 }, 0.05);
+  assert.ok(events.includes("jammed") && stuck.player.x < clear.player.x && stuck.focus < clear.focus);
+});
+
+test("back doors join rooms without touching the corridor, and dogs guard them", () => {
+  for (const r of SHORTCUTS) {
+    assert.ok(!isSolid(r.x - 1, r.y) && !isSolid(r.x, r.y) && !isSolid(r.x + 1, r.y));
+    assert.ok(isSolid(r.x, r.y - 1) && isSolid(r.x, r.y + 1), "one tile wide");
+  }
+  const w = createWorld("hour", "a", 3);
+  for (const d of w.dogs) for (let y = d.from; y <= d.to; y += 0.5) assert.ok(!isSolid(d.x, y));
+  Object.assign(w.player, { x: w.dogs[0].x, y: w.dogs[0].y });
+  assert.ok(step(w, still, 0.02).includes("barked"));
+  assert.ok(w.focus <= 90);
+});
+
+test("falling asleep a third time means waking at the bell", () => {
+  const w = corridor(3);
+  w.minutes = EXAM_AT - 55;
+  for (let i = 1; i <= 3; i++) {
+    w.focus = 0;
+    const events = step(w, still, 0.02);
+    assert.equal(events.includes("exam"), i === 3);
+  }
+});
+
+test("Meera keeps Doubts off you, for a while", () => {
+  const w = corridor(3);
+  askMeera(w);
+  w.doubts.push({ page: 0, x: 6, y: 13.5, calmUntil: 0 });
+  const seen = new Set<string>();
+  for (let i = 0; i < 30 * 24; i++) step(w, still, 1 / 30).forEach((e) => seen.add(e));
+  assert.ok(!seen.has("touched"));
+  for (let i = 0; i < 30 * 6; i++) step(w, still, 1 / 30).forEach((e) => seen.add(e));
+  assert.ok(seen.has("alone") && seen.has("touched"));
+});
+
+test("Arjun turns every light green, for a price", () => {
+  const w = corridor(SIGNALS[1] - 0.05);
+  w.time = untilLight(1, "red") + 0.1;
+  const before = w.minutes;
+  askArjun(w);
+  assert.equal(w.minutes - before, w.rules.cost.friend);
+  assert.ok(!step(w, { x: 1, y: 0 }, 0.03).includes("stopped"));
 });

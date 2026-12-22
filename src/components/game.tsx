@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { PLACES, placeAt } from "@/game/map";
+import { PLACES, placeAt, type StationId } from "@/game/map";
 import { finish, liveScore } from "@/game/result";
 import { play as playSound } from "@/game/sound";
 import type { EncounterStep, HudProps, LoadingProps, Mode, RunResult } from "@/game/ui-types";
 import {
-  changeFocus, clockText, createWorld, EXAM_AT, examPages, explainCost, explained, feelsReady,
-  judgedKabir, nearest, resume, skim, spend, type World, type WorldEvent,
+  askArjun, askMeera, changeFocus, clockText, createWorld, EXAM_AT, examPages, explainCost, explained, feelsReady,
+  judgedKabir, nearest, resume, skim, SLEEPS_ALLOWED, spend, type World, type WorldEvent,
 } from "@/game/world";
 import { WorldCanvas } from "@/game/world-canvas";
 import type {
@@ -27,7 +27,7 @@ type Exam = { questions: Question[]; pages: number[]; outcomes: Outcome[] };
 type Panel =
   | { kind: "encounter"; source: "page" | "doubt" | "exam"; page: number; step: EncounterStep; probeSealed?: string }
   | { kind: "kabir"; page: number; claim: KabirClaim; result: (KabirResult & { consequence: string }) | null }
-  | { kind: "place"; station: "bed" | "chai" | "hall" | "kabir" }
+  | { kind: "place"; station: StationId }
   | { kind: "pause" };
 type Screen = "title" | "loading" | "world" | "exam" | "result";
 type Saved = { best: Record<Mode, number | null>; notes: string; muted: boolean };
@@ -85,6 +85,8 @@ export function Game({ topics, daily, initialMode }: {
   const abort = useRef<AbortController>(null);
   const toastId = useRef(0);
   const beat = useRef(0);
+  const jamSaid = useRef(0);
+  const ticked = useRef({ at: 0, count: 0 });
 
   useEffect(() => {
     if (!toast) return;
@@ -197,12 +199,21 @@ export function Game({ topics, daily, initialMode }: {
     if (!target) return null;
     if (target.kind === "doubt") return `Face it: ${round.questions[target.page].concept}`;
     if (target.kind === "page") return "Pick up the page";
-    return { bed: "Take a nap", chai: "Get chai", hall: "Enter the exam hall", kabir: "Talk to Kabir" }[target.station];
+    return { bed: "Take a nap", chai: "Get chai", hall: "Enter the exam hall", kabir: "Talk to Kabir", meera: "Talk to Meera", arjun: "Talk to Arjun" }[target.station];
   }
 
   function tick() {
     if (!run) return;
     setHud(readHud(run.world, run.round, outcomes));
+    // A clock you can hear: slow at first, twice as fast in rush hour, faster still at the end.
+    if (!panel && screen === "world") {
+      const { minutes, rush, rules } = run.world;
+      const gap = !rush ? 1000 : EXAM_AT - minutes < rules.cost.explain * 2 ? 300 : 500;
+      if (performance.now() - ticked.current.at > gap) {
+        ticked.current = { at: performance.now(), count: ticked.current.count + 1 };
+        sound(ticked.current.count % 2 ? "tick" : "tock");
+      }
+    }
     const near = run.world.doubts.some((d) => Math.hypot(d.x - run.world.player.x, d.y - run.world.player.y) < 5);
     if (near && !panel && screen === "world" && performance.now() - beat.current > 900) {
       beat.current = performance.now();
@@ -215,10 +226,29 @@ export function Game({ topics, daily, initialMode }: {
     if (events.includes("exam")) return void beginExam();
     if (events.includes("asleep")) {
       sound("wrong");
-      say(`You fell asleep. ${run.world.rules.cost.asleep} minutes gone.`, "bad");
+      const lost = `You fell asleep. ${run.world.rules.cost.asleep} minutes gone.`;
+      say(run.world.sleeps === SLEEPS_ALLOWED - 1 ? `${lost} Once more and you’ll sleep until the exam.` : lost, "bad");
     } else if (events.includes("touched")) {
       sound("touched");
       say("A Doubt got to you. Face it with E.", "bad");
+    } else if (events.includes("rush")) {
+      sound("bell");
+      say("Rush hour. Everyone is heading for the exam hall.", "bad");
+    } else if (events.includes("alone")) {
+      say("Meera heads off to revise. You’re on your own again.", "plain");
+    } else if (events.includes("stopped")) {
+      sound("stopped");
+      say(`Red light. The guard stops you for ${run.world.rules.cost.stopped} minutes.`, "bad");
+    } else if (events.includes("barked")) {
+      sound("barked");
+      say("You bumped into a dog. Every Doubt heard the barking.", "bad");
+    } else if (events.includes("green")) {
+      sound("green");
+      say(`${run.world.wave} greens in a row. You speed up.`, "good");
+    } else if (events.includes("jammed")) {
+      if (performance.now() - jamSaid.current < 9000) return;
+      jamSaid.current = performance.now();
+      say("Stuck in the crowd. Your focus is draining.", "bad");
     } else if (events.includes("ping")) {
       sound("ping");
       say(PINGS[Math.floor(Math.random() * PINGS.length)], "bad");
@@ -392,6 +422,30 @@ export function Game({ topics, daily, initialMode }: {
   function placeProps(station: Extract<Panel, { kind: "place" }>["station"], { world }: Run) {
     const { cost } = world.rules;
     if (station === "kabir") return { title: "Kabir", body: "“Bro, I’m sleeping. We’ve got this.” He has nothing more to tell you.", actions: [] };
+    if (station === "meera")
+      return {
+        title: "Meera",
+        body: world.buddy
+          ? "“I’m right behind you.”"
+          : world.meeraLeft ? "“I’ve studied nothing.” She has studied everything. She’ll walk with you if you wait while she packs." : "“Go. You know more than you think.”",
+        actions: world.buddy || !world.meeraLeft ? [] : [{
+          label: "Walk together",
+          detail: `Doubts keep their distance for 25 seconds. Costs ${cost.friend} minutes`,
+          disabled: false,
+          onClick: () => { askMeera(world); closePanel(); say("Meera comes along. Doubts don’t like company.", "good"); },
+        }],
+      };
+    if (station === "arjun")
+      return {
+        title: "Arjun",
+        body: world.arjunLeft ? "“Late again? I play cricket with the guards. One call and it’s green all the way.”" : "“That was my last favour, yaar. Walk fast.”",
+        actions: !world.arjunLeft ? [] : [{
+          label: "Ask him to call",
+          detail: `Every light stays green for 25 seconds. Costs ${cost.friend} minutes`,
+          disabled: false,
+          onClick: () => { askArjun(world); closePanel(); say("Every light is green. Go!", "good"); },
+        }],
+      };
     if (station === "bed")
       return {
         title: "Your bed",

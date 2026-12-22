@@ -53,6 +53,20 @@ export default function Home() {
           <KabirTry />
         </section>
 
+        <section className="home-rush" data-minutes={450}>
+          <div className="home-copy">
+            <h2>Then everyone wakes up</h2>
+            <p>
+              The bell rings and the whole campus heads for the exam hall. Catch the green lights in a row to move
+              faster, or slip through the back doors and mind the dogs.
+            </p>
+            <p>Meera will walk with you and keep the Doubts away. Arjun knows the guards. Both cost you time.</p>
+          </div>
+          <div className="home-scene">
+            <CampusScene scene="rush" label="Rush hour: the student is squeezed in a corridor full of people waiting at a guard's red light." />
+          </div>
+        </section>
+
         <div className="home-sunrise" aria-hidden="true" />
 
         <div className="home-morning">

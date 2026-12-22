@@ -5,7 +5,7 @@ export const MAP_H = 30;
 export type PlaceId = "room" | "kabir" | "library" | "hall" | "corridor" | "canteen" | "courtyard" | "lab";
 export type Rect = { x: number; y: number; w: number; h: number };
 export type FurnitureKind = "bed" | "desk" | "shelf" | "table" | "counter" | "tree" | "bench" | "screen";
-export type StationId = "bed" | "kabir" | "chai" | "hall";
+export type StationId = "bed" | "kabir" | "meera" | "arjun" | "chai" | "hall";
 
 export const PLACES: Record<PlaceId, Rect & { name: string }> = {
   room: { x: 1, y: 1, w: 9, h: 10, name: "Your room" },
@@ -32,6 +32,16 @@ export const DOORS: Rect[] = [
   { x: 31, y: 23, w: 1, h: 2 },
 ];
 
+/** Back doors: one tile wide, straight from room to room, so you never touch the corridor. */
+export const SHORTCUTS: Rect[] = [
+  { x: 10, y: 8, w: 1, h: 1 },
+  { x: 20, y: 5, w: 1, h: 1 },
+  { x: 36, y: 9, w: 1, h: 1 },
+];
+
+/** Where the guards' lights cross the corridor. */
+export const SIGNALS = [10.5, 21.5, 29.5, 36.5];
+
 const f = (kind: FurnitureKind, x: number, y: number, w: number, h: number) => ({ kind, x, y, w, h });
 export const FURNITURE: (Rect & { kind: FurnitureKind })[] = [
   f("bed", 1, 1, 2, 3), f("desk", 7, 1, 3, 1), f("shelf", 1, 7, 1, 3),
@@ -49,6 +59,8 @@ export const FURNITURE: (Rect & { kind: FurnitureKind })[] = [
 export const STATIONS: Record<StationId, { x: number; y: number }> = {
   bed: { x: 3.6, y: 2.5 },
   kabir: { x: 15.5, y: 4.5 },
+  meera: { x: 28.5, y: 7 },
+  arjun: { x: 22.5, y: 24.6 },
   chai: { x: 4.5, y: 26.4 },
   hall: { x: 41, y: 2.6 },
 };
@@ -61,7 +73,7 @@ function build(): boolean[] {
     for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) solid[y * MAP_W + x] = value;
   };
   Object.values(PLACES).forEach((r) => paint(r, false));
-  DOORS.forEach((r) => paint(r, false));
+  [...DOORS, ...SHORTCUTS].forEach((r) => paint(r, false));
   FURNITURE.forEach((r) => paint(r, true));
   return solid;
 }

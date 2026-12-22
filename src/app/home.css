@@ -62,6 +62,11 @@ html { scroll-padding-top: 5rem; }
 .home-kabir { display: grid; gap: .8rem; max-width: 34rem; padding: clamp(1rem, 2.5vw, 1.6rem); }
 .home-kabir .kabir-claim { font-size: clamp(1.2rem, 2.2vw, 1.6rem); }
 
+/* Rush hour runs the full width: it is a corridor. */
+.home-rush { display: grid; gap: clamp(1.6rem, 4vw, 3rem); padding-block: clamp(2.5rem, 7vw, 6rem); }
+.home-rush .home-copy { margin-inline: var(--gutter); max-width: 42rem; }
+.home-rush .home-scene { height: clamp(15rem, 30vw, 27rem); border-radius: 0; }
+
 /* The lamp's three hard rings, grown into a sun. */
 .home-sunrise {
   height: clamp(15rem, 42vw, 36rem);

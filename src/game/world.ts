@@ -1,4 +1,5 @@
-import { isSolid, PLACES, placeAt, START, STATIONS, type PlaceId, type StationId } from "./map.ts";
+import { isSolid, PLACES, placeAt, SIGNALS, START, STATIONS, type PlaceId, type StationId } from "./map.ts";
+import { BOOST, crossed, lightAt, moveCrowd, moveDogs, newDogs, newStudent, WALK, type Dog, type Light, type Student } from "./rush.ts";
 import type { Mode } from "./ui-types.ts";
 
 /** The rules of the night. No drawing, no React, no AI: everything here is testable. */
@@ -9,7 +10,11 @@ export type Rules = {
   examQuestions: number;
   minutesPerSecond: number;
   doubtSpeed: number;
-  cost: { skim: number; explain: number; explainInLibrary: number; chai: number; nap: number; kabir: number; asleep: number; ping: number };
+  /** Students in the corridor when the run starts, and at 9 AM. */
+  crowd: [number, number];
+  /** Minutes past midnight when everyone heads for the hall at once. */
+  rushAt: number;
+  cost: { skim: number; explain: number; explainInLibrary: number; chai: number; nap: number; kabir: number; asleep: number; ping: number; stopped: number; friend: number };
 };
 
 export const EXAM_AT = 9 * 60;
@@ -20,7 +25,9 @@ const NIGHT: Rules = {
   examQuestions: 3,
   minutesPerSecond: 1.6,
   doubtSpeed: 2.4,
-  cost: { skim: 10, explain: 35, explainInLibrary: 20, chai: 10, nap: 60, kabir: 15, asleep: 90, ping: 8 },
+  crowd: [4, 30],
+  rushAt: 7 * 60 + 15,
+  cost: { skim: 10, explain: 35, explainInLibrary: 20, chai: 10, nap: 60, kabir: 15, asleep: 90, ping: 8, stopped: 12, friend: 15 },
 };
 
 export const RULES: Record<Mode, Rules> = {
@@ -32,7 +39,9 @@ export const RULES: Record<Mode, Rules> = {
     examQuestions: 2,
     minutesPerSecond: 0.4,
     doubtSpeed: 2.9,
-    cost: { skim: 2, explain: 7, explainInLibrary: 4, chai: 2, nap: 10, kabir: 3, asleep: 15, ping: 1 },
+    crowd: [8, 30],
+    rushAt: 8 * 60 + 30,
+    cost: { skim: 2, explain: 7, explainInLibrary: 4, chai: 2, nap: 10, kabir: 3, asleep: 15, ping: 1, stopped: 2, friend: 3 },
   },
 };
 
@@ -56,13 +65,33 @@ export type World = {
   pages: Page[];
   doubts: Doubt[];
   pings: Ping[];
+  crowd: Student[];
+  dogs: Dog[];
+  /** Stuck among other students right now. */
+  jammed: boolean;
+  /** Green lights caught in a row, the best such run, and the last light crossed. */
+  wave: number;
+  bestWave: number;
+  lastSignal: number | null;
+  fastUntil: number;
+  sleeps: number;
+  rush: boolean;
+  /** Meera, while she walks with you. Doubts keep their distance from two people. */
+  buddy: { x: number; y: number; until: number } | null;
+  /** Arjun has the guards holding every light green until then. */
+  greenUntil: number;
+  meeraLeft: number;
+  arjunLeft: number;
   chaiLeft: number;
   kabirLeft: number;
   banished: number;
   kabirWins: number;
 };
 
-export type WorldEvent = "exam" | "asleep" | "touched" | "ping";
+export type WorldEvent = "exam" | "asleep" | "touched" | "ping" | "jammed" | "stopped" | "green" | "barked" | "rush" | "alone";
+
+/** Fall asleep this often and you sleep right up to the bell. */
+export const SLEEPS_ALLOWED = 3;
 
 export type Target =
   | { kind: "doubt"; page: number }
@@ -107,7 +136,8 @@ function shuffle<T>(items: T[], random: () => number): T[] {
 export function createWorld(mode: Mode, seed: string, pageCount: number): World {
   const random = seededRandom(seed);
   const rules = RULES[mode];
-  const avoid = [...Object.values(STATIONS), START];
+  const dogs = newDogs();
+  const avoid = [...Object.values(STATIONS), START, ...dogs, ...SIGNALS.map((x) => ({ x, y: 13.5 }))];
   // Last Hour keeps its first page next door, so the opening seconds have a goal.
   const order: PlaceId[] =
     mode === "hour"
@@ -128,6 +158,19 @@ export function createWorld(mode: Mode, seed: string, pageCount: number): World 
     })),
     doubts: [],
     pings: (["corridor", "corridor", "courtyard", "lab"] as PlaceId[]).map((p) => newPing(p, random)),
+    crowd: Array.from({ length: rules.crowd[0] }, () => newStudent(random, false, true)),
+    dogs,
+    jammed: false,
+    wave: 0,
+    bestWave: 0,
+    lastSignal: null,
+    fastUntil: 0,
+    sleeps: 0,
+    rush: false,
+    buddy: null,
+    greenUntil: 0,
+    meeraLeft: mode === "hour" ? 1 : 2,
+    arjunLeft: mode === "hour" ? 1 : 2,
     chaiLeft: 3,
     kabirLeft: 2,
     banished: 0,
@@ -151,33 +194,72 @@ export function step(w: World, input: { x: number; y: number }, dt: number): Wor
   const p = w.player;
   w.time += dt;
 
+  if (!w.rush && w.minutes >= w.rules.rushAt) {
+    w.rush = true;
+    events.push("rush");
+  }
+  // They come out of the doors a few at a time, not all in one frame.
+  if (w.crowd.length < w.rules.crowd[w.rush ? 1 : 0] && w.random() < dt * 4) w.crowd.push(newStudent(w.random, w.rush));
+  moveCrowd(w.crowd, (i) => lightNow(w, i), dt, () => newStudent(w.random, w.rush));
+  moveDogs(w.dogs, dt);
+
+  const wasJammed = w.jammed;
+  w.jammed = w.crowd.some((s) => distance(s, p) < 0.62);
+  if (w.jammed) {
+    w.focus = Math.max(0, w.focus - 3.5 * dt);
+    if (!wasJammed) events.push("jammed");
+  }
+
   const length = Math.hypot(input.x, input.y);
   p.moving = length > 0.1;
   if (p.moving) {
-    const speed = (5.2 * dt) / Math.max(1, length);
+    const speed = (WALK * (w.jammed ? 0.45 : w.time < w.fastUntil ? BOOST : 1) * dt) / Math.max(1, length);
     const nx = p.x + input.x * speed, ny = p.y + input.y * speed;
+    const signal = crossed(p.x, nx, p.y);
     if (free(nx, p.y)) p.x = nx;
+    if (signal !== null && p.x === nx) events.push(...passSignal(w, signal, Math.sign(input.x)));
     if (free(p.x, ny)) p.y = ny;
     if (Math.abs(input.x) > 0.1) p.facing = input.x > 0 ? 1 : -1;
   }
 
   w.focus = Math.max(0, w.focus - 0.35 * dt);
 
+  if (w.buddy) {
+    const gap = distance(w.buddy, p);
+    if (gap > 0.9) {
+      const move = Math.min(gap - 0.9, WALK * 1.3 * dt);
+      w.buddy.x += ((p.x - w.buddy.x) / gap) * move;
+      w.buddy.y += ((p.y - w.buddy.y) / gap) * move;
+    }
+    if (w.time > w.buddy.until) {
+      w.buddy = null;
+      events.push("alone");
+    }
+  }
+
   const place = placeAt(p.x, p.y);
   const pace = place === "library" ? 0.55 : place === "courtyard" ? 1.25 : 1;
   for (const d of w.doubts) {
     const gap = distance(d, p);
-    if (w.time > d.calmUntil && gap > 0.01) {
+    const held = w.buddy !== null && gap < 2.4;
+    if (w.time > d.calmUntil && gap > 0.01 && !held) {
       const move = Math.min(gap, w.rules.doubtSpeed * pace * (gap > 10 ? 0.5 : 1) * dt);
       d.x += ((p.x - d.x) / gap) * move;
       d.y += ((p.y - d.y) / gap) * move;
     }
-    if (gap < 0.8 && w.time > p.safeUntil && w.time > d.calmUntil) {
+    if (gap < 0.8 && !held && w.time > p.safeUntil && w.time > d.calmUntil) {
       w.focus = Math.max(0, w.focus - 14);
       p.safeUntil = w.time + 1.5;
       retreat(w, d);
       events.push("touched");
     }
+  }
+
+  if (w.time > p.safeUntil && w.dogs.some((d) => distance(d, p) < 0.75)) {
+    w.focus = Math.max(0, w.focus - 10);
+    p.safeUntil = w.time + 2;
+    w.doubts.forEach((d) => (d.calmUntil = 0)); // Everything heard that.
+    events.push("barked");
   }
 
   w.pings.forEach((n, i) => {
@@ -203,6 +285,47 @@ export function step(w: World, input: { x: number; y: number }, dt: number): Wor
   return events;
 }
 
+export function lightNow(w: World, signal: number): Light {
+  return w.time < w.greenUntil ? "green" : lightAt(signal, w.time);
+}
+
+const HELP_SECONDS = 25;
+
+/** Meera walks with you for a while. */
+export function askMeera(w: World): void {
+  w.meeraLeft--;
+  spend(w, w.rules.cost.friend);
+  w.buddy = { ...STATIONS.meera, until: w.time + HELP_SECONDS };
+}
+
+/** Arjun knows the guards. */
+export function askArjun(w: World): void {
+  w.arjunLeft--;
+  spend(w, w.rules.cost.friend);
+  w.greenUntil = w.time + HELP_SECONDS;
+}
+
+/** Green in a row makes you faster. Red gets you stopped and sent back. */
+function passSignal(w: World, signal: number, dir: number): WorldEvent[] {
+  const light = lightNow(w, signal);
+  if (light === "red") {
+    w.player.x -= dir * 0.9;
+    w.focus = Math.max(0, w.focus - 6);
+    w.wave = 0;
+    w.lastSignal = null;
+    spend(w, w.rules.cost.stopped);
+    return ["stopped"];
+  }
+  // Pacing back and forth under one light is not a streak.
+  if (light !== "green" || signal === w.lastSignal) return [];
+  w.lastSignal = signal;
+  w.wave++;
+  w.bestWave = Math.max(w.bestWave, w.wave);
+  if (w.wave < 2) return [];
+  w.fastUntil = w.time + 3;
+  return ["green"];
+}
+
 export function spend(w: World, minutes: number): void {
   w.minutes = Math.min(EXAM_AT, w.minutes + minutes);
 }
@@ -212,8 +335,11 @@ export function changeFocus(w: World, by: number): void {
 }
 
 function fallAsleep(w: World): void {
-  spend(w, w.rules.cost.asleep);
+  w.sleeps++;
+  spend(w, w.sleeps >= SLEEPS_ALLOWED ? EXAM_AT - w.minutes : w.rules.cost.asleep);
   w.focus = 50;
+  w.wave = 0;
+  w.lastSignal = null;
   w.player.x = START.x;
   w.player.y = START.y;
   w.player.safeUntil = w.time + 3;

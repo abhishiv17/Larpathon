@@ -1,5 +1,6 @@
-import { DOORS, FURNITURE, MAP_H, MAP_W, PLACES, placeAt, STATIONS, type FurnitureKind, type PlaceId } from "./map.ts";
-import { EXAM_AT, nearest, type World } from "./world.ts";
+import { DOORS, FURNITURE, MAP_H, MAP_W, PLACES, placeAt, SHORTCUTS, SIGNALS, STATIONS, type FurnitureKind, type PlaceId } from "./map.ts";
+import { chatter, REGULARS } from "./rush.ts";
+import { EXAM_AT, lightNow, nearest, type World } from "./world.ts";
 
 const INK = "#14110f";
 const PAPER = "#efe6d8";
@@ -49,7 +50,7 @@ export function drawMap(): HTMLCanvasElement {
   c.fillRect(0, 0, MAP_W * T, MAP_H * T);
 
   const inside = new Set<string>();
-  for (const r of [...Object.values(PLACES), ...DOORS])
+  for (const r of [...Object.values(PLACES), ...DOORS, ...SHORTCUTS])
     for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) inside.add(`${x},${y}`);
 
   for (let y = 0; y < MAP_H; y++)
@@ -89,6 +90,13 @@ export function drawMap(): HTMLCanvasElement {
     if (id === "corridor") continue;
     c.fillText(r.name.toUpperCase(), (r.x + r.w / 2) * T, (r.y + r.h - 1.4) * T);
   }
+
+  // Back doors get a striped mat, so you can tell them from ordinary doors.
+  for (const r of SHORTCUTS)
+    for (let i = 0; i < 4; i++) {
+      c.fillStyle = i % 2 ? "#4a5a2c" : LIME;
+      c.fillRect((r.x + i / 4) * T, r.y * T + 3, T / 4, T - 6);
+    }
 
   for (const { kind, x, y, w, h } of FURNITURE) {
     const px = x * T + 3, py = y * T + 3, pw = w * T - 6, ph = h * T - 6;
@@ -202,6 +210,57 @@ function doubt(c: CanvasRenderingContext2D, x: number, y: number, s: number, t: 
   c.restore();
 }
 
+const HOODIES = ["#8fa6b0", "#d9b65c", "#a9826b", "#9aa86f", "#b58aa0"];
+const LIGHTS = { green: LIME, amber: "#f2c14e", red: ORANGE };
+
+function dog(c: CanvasRenderingContext2D, x: number, y: number, s: number, t: number) {
+  c.save();
+  c.translate(x, y);
+  c.fillStyle = "#c79a62";
+  c.strokeStyle = INK;
+  c.lineWidth = Math.max(1.5, s * 0.05);
+  const part = (px: number, py: number, w: number, h: number, r: number) => {
+    c.beginPath();
+    c.roundRect(px * s, py * s, w * s, h * s, r * s);
+    c.fill();
+    c.stroke();
+  };
+  part(-0.42, -0.14 + Math.sin(t * 12) * 0.03, 0.16, 0.08, 0.04); // tail
+  part(-0.24, 0.08, 0.1, 0.18, 0.04); // legs
+  part(0.08, 0.08, 0.1, 0.18, 0.04);
+  part(-0.3, -0.13, 0.54, 0.28, 0.12); // body
+  part(0.12, -0.32, 0.3, 0.26, 0.09); // head
+  c.fillStyle = INK;
+  c.fillRect(s * 0.14, -s * 0.36, s * 0.09, s * 0.14); // ear
+  c.fillRect(s * 0.29, -s * 0.24, s * 0.05, s * 0.05); // eye
+  c.fillRect(s * 0.38, -s * 0.18, s * 0.07, s * 0.06); // nose
+  c.restore();
+}
+
+/** People you can talk to, and what they wear. */
+const PEOPLE = { kabir: "#8fa6b0", meera: "#d9b65c", arjun: "#9aa86f" };
+
+function bubble(c: CanvasRenderingContext2D, x: number, y: number, s: number, text: string, fill = PAPER) {
+  c.font = `600 ${Math.max(11, s * 0.25)}px sans-serif`;
+  c.textAlign = "center";
+  c.textBaseline = "middle";
+  const w = c.measureText(text).width + s * 0.34, h = s * 0.46, top = y - s * 1.16;
+  c.fillStyle = fill;
+  c.strokeStyle = INK;
+  c.lineWidth = 1.5;
+  c.beginPath();
+  c.roundRect(x - w / 2, top, w, h, s * 0.12);
+  c.fill();
+  c.stroke();
+  c.beginPath();
+  c.moveTo(x - s * 0.08, top + h - 1);
+  c.lineTo(x, top + h + s * 0.13);
+  c.lineTo(x + s * 0.08, top + h - 1);
+  c.fill();
+  c.fillStyle = INK;
+  c.fillText(text, x, top + h * 0.54);
+}
+
 /** Draw one frame. `dark` is a spare canvas for the night. */
 export function drawWorld(
   c: CanvasRenderingContext2D,
@@ -248,8 +307,20 @@ export function drawWorld(
     if (target?.kind === "page" && target.page === p.index) ring(p.x, p.y, 0.56, LIME);
   }
 
-  figure(c, sx(STATIONS.kabir.x), sy(STATIONS.kabir.y), s, "#8fa6b0", -1, 0);
+  for (const g of REGULARS) figure(c, sx(g.x), sy(g.y), s, HOODIES[g.look], g.facing, 0);
+  for (const id of ["kabir", "meera", "arjun"] as const)
+    if (id !== "meera" || !w.buddy) figure(c, sx(STATIONS[id].x), sy(STATIONS[id].y), s, PEOPLE[id], -1, 0);
   if (target?.kind === "station") ring(STATIONS[target.station].x, STATIONS[target.station].y, 0.62, LIME);
+
+  for (const g of w.crowd) figure(c, sx(g.x), sy(g.y), s * 0.94, HOODIES[g.look % HOODIES.length], g.dir, calmMotion ? 0 : Math.sin(w.time * (g.pace > 4 ? 16 : 9) + g.look));
+  for (const x of SIGNALS) {
+    const gx = sx(x + 0.7), gy = sy(14.6);
+    figure(c, gx, gy, s, "#4d5f73", -1, 0);
+    box(c, gx - s * 0.24, gy - s * 0.58, s * 0.46, s * 0.17, s * 0.06, "#31404f"); // a guard's cap
+    c.fillStyle = "#f2c14e";
+    c.fillRect(gx - s * 0.05, gy - s * 0.53, s * 0.08, s * 0.07);
+  }
+  if (w.buddy) figure(c, sx(w.buddy.x), sy(w.buddy.y), s, PEOPLE.meera, w.player.facing, w.player.moving ? Math.sin(w.time * 14 + 1) : 0);
 
   for (const n of w.pings) {
     const x = sx(n.x), y = sy(n.y);
@@ -263,6 +334,16 @@ export function drawWorld(
   }
 
   const blink = w.time < w.player.safeUntil && !calmMotion && Math.floor(w.time * 10) % 2 === 0;
+  // A bright ring at your feet, so you never lose yourself in the crowd.
+  c.strokeStyle = PAPER;
+  c.lineWidth = Math.max(2, s * 0.06);
+  c.beginPath();
+  c.ellipse(sx(w.player.x), sy(w.player.y) + s * 0.33, s * 0.4, s * 0.16, 0, 0, 7);
+  c.stroke();
+  if (w.time < w.fastUntil && !calmMotion) {
+    c.fillStyle = LIME;
+    for (let i = 1; i <= 3; i++) c.fillRect(sx(w.player.x) - w.player.facing * s * (0.35 + i * 0.22), sy(w.player.y) + (i - 2) * s * 0.16, s * 0.16, s * 0.05);
+  }
   c.globalAlpha = blink ? 0.55 : 1;
   figure(c, sx(w.player.x), sy(w.player.y), s, ORANGE, w.player.facing, w.player.moving ? Math.sin(w.time * 14) : 0);
   c.globalAlpha = 1;
@@ -292,9 +373,53 @@ export function drawWorld(
   };
   for (const [size, strength] of [[1, 0.42], [0.8, 0.5], [0.58, 0.85]]) light(w.player.x, w.player.y, lamp * size, strength);
   for (const p of w.pages) if (p.state === "missing") light(p.x, p.y, 0.95, 0.75);
+  for (const r of SHORTCUTS) light(r.x + 0.5, r.y + 0.5, 0.8, 0.6);
+  for (const g of w.dogs) light(g.x, g.y, 0.9, 0.6);
   light(STATIONS.chai.x, STATIONS.chai.y + 0.6, 2.2, 0.45);
-  light(STATIONS.kabir.x, STATIONS.kabir.y, 2, 0.45);
+  for (const id of ["kabir", "meera", "arjun"] as const) light(STATIONS[id].x, STATIONS[id].y, 2, 0.45);
+  // In rush hour the corridor lights are on.
+  if (w.rush) {
+    d.fillStyle = "rgb(0 0 0 / 0.45)";
+    d.fillRect(sx(PLACES.corridor.x), sy(PLACES.corridor.y - 1), PLACES.corridor.w * s, (PLACES.corridor.h + 2) * s);
+  }
   c.drawImage(dark, 0, 0, width, height);
+
+  for (const g of w.dogs) dog(c, sx(g.x), sy(g.y), s, t);
+
+  // Guards' lights glow through the dark. Red also draws a barrier, so colour is not the only cue.
+  const hall = PLACES.corridor;
+  SIGNALS.forEach((x, i) => {
+    const now = lightNow(w, i);
+    const top = sy(hall.y), bottom = sy(hall.y + hall.h);
+    c.strokeStyle = LIGHTS[now];
+    c.lineWidth = now === "red" ? s * 0.12 : s * 0.05;
+    c.globalAlpha = now === "red" ? 0.9 : 0.55;
+    c.setLineDash(now === "red" ? [] : [s * 0.16, s * 0.2]);
+    c.beginPath();
+    c.moveTo(sx(x), top + s * 0.1);
+    c.lineTo(sx(x), bottom - s * 0.1);
+    c.stroke();
+    c.setLineDash([]);
+    c.globalAlpha = 1;
+    box(c, sx(x) - s * 0.24, top - s * 0.82, s * 0.48, s * 0.72, s * 0.1, "#2a2421");
+    (["red", "green"] as const).forEach((lamp, row) => {
+      const lit = now === lamp || (now === "amber" && lamp === "green");
+      c.fillStyle = lit ? LIGHTS[now] : "#4a413a";
+      c.beginPath();
+      c.arc(sx(x), top - s * (0.63 - row * 0.32), s * 0.12, 0, 7);
+      c.fill();
+    });
+  });
+
+  // Overheard on the way: only from people close enough to hear.
+  const near = (g: { x: number; y: number }) => Math.hypot(g.x - w.player.x, g.y - w.player.y);
+  w.crowd
+    .map((g) => ({ g, says: near(g) < 6.5 ? chatter(g, w.time, w.rush) : null }))
+    .filter(({ says }) => says)
+    .sort((a, b) => near(a.g) - near(b.g))
+    .slice(0, 2)
+    .forEach(({ g, says }) => bubble(c, sx(g.x), sy(g.y), s, says!));
+  for (const g of REGULARS) if (near(g) < 3.2) bubble(c, sx(g.x), sy(g.y), s, g.line);
 
   // Doubts are drawn over the dark: you always see them coming.
   for (const q of w.doubts) {

@@ -6,12 +6,15 @@
 
 | Game element | The problem | How you solve it |
 |---|---|---|
-| The clock | The exam is at 9 AM. Everything costs minutes | Choose what is worth the time |
+| The clock | The exam is at 9 AM. Everything costs minutes, and near the end a bell rings and the whole campus floods the corridor | Choose what is worth the time, and move before rush hour |
+| Focus (your patience) | Crowds, Doubts, dogs and notifications wear you down. At zero you fall asleep and lose time; the third time, you sleep until the exam | Take the empty lane, chai, a nap, or a friend |
+| Shortcuts | The corridor jams behind every red light | Three back doors, one tile wide, skip it. A dog patrols each one |
+| Signal timing | Guards' lights stop everyone at once. Run a red and you are held back | Time your walk: greens in a row make you faster, and the lights are set so one clean walk to the hall catches them all |
 | Feels ready | Rereading feels like progress | Ignore the feeling, test yourself |
 | Doubts | Things you skimmed or bluffed come back to haunt you | Face them: explain the idea in your own words |
-| Focus | Doubts and notifications wear you down. At zero you fall asleep and lose 90 minutes | Chai, a nap, or a different route |
 | Stakes | Overconfidence | Say how sure you really are. "Certain" gets cross-examined |
 | Kabir | The friend who explains everything confidently, right or wrong | Trust him or call his bluff |
+| Meera and Arjun | You try to do it all alone | Spend minutes on help: Meera walks with you and Doubts keep back; Arjun gets every light held green |
 | The professor | Exams find your weakest spot | Fix weak spots before 9 AM |
 
 **Places.** Your room (nap), Kabir's room (bluffing game), Canteen (chai), Library (explaining is quicker, Doubts are slower), Computer lab, Courtyard (dark, Doubts are faster), Exam hall (go in early if you dare).
