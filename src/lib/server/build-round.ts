@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { PageCount, PipelineStats, Round, RoundEvent } from "../types.ts";
 import { ask } from "./ai.ts";
 import { AppError } from "./errors.ts";
+import type { Provider } from "./failover.ts";
 import { quoteIsReal } from "./quote.ts";
 import { seal, type QuestionKey } from "./seal.ts";
 
@@ -62,6 +63,7 @@ export async function vetQuestions(
   drafted: Drafted[],
   emit: (event: RoundEvent) => void,
   signal?: AbortSignal,
+  writer?: Provider,
 ): Promise<{ kept: Drafted[]; stats: PipelineStats }> {
   const stats: PipelineStats = { drafted: drafted.length, quoteRejected: 0, blindRejected: 0, kept: 0 };
   emit({ type: "stats", stats: { ...stats } });
@@ -76,16 +78,17 @@ export async function vetQuestions(
 
   emit({ type: "stage", stage: "blind", message: "A second AI is sitting the test without the answers" });
   const blind = await ask({
-    schema: Blind,
+    job: "sit", schema: Blind,
     system: BLIND_SYSTEM,
     input: { notes, questions: quoted.map(({ id, q }) => ({ id, prompt: q.prompt })) },
     signal,
+    avoid: writer,
   });
   const answers = new Map(blind.answers.filter((a) => a.answerable).map((a) => [a.id, a.answer]));
   const answered = quoted.filter(({ id }) => answers.has(id));
   const compared = answered.length
     ? await ask({
-        schema: Compare,
+        job: "compare", schema: Compare,
         system: COMPARE_SYSTEM,
         input: {
           notes,
@@ -123,13 +126,15 @@ export async function buildRound(
   const count = previous ? wanted : wanted + 1;
 
   emit({ type: "stage", stage: "draft", message: "Writing questions from your notes" });
+  let writer: Provider | undefined;
   const draft = await ask({
-    schema: Draft,
+    job: "write", schema: Draft,
     system: draftSystem(count, Boolean(previous)),
     input: { notes, ...(previous && { previous: previous.map((p) => ({ concept: p.concept, question: p.prompt })) }) },
     signal,
+    onAnswer: (provider) => (writer = provider),
   });
-  const { kept, stats } = await vetQuestions(notes, draft.questions.slice(0, count), emit, signal);
+  const { kept, stats } = await vetQuestions(notes, draft.questions.slice(0, count), emit, signal, writer);
   if (kept.length < Math.ceil(wanted / 2))
     throw new AppError(502, "Too few questions passed the checks. Try again, or add more detail to your notes.");
 

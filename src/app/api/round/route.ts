@@ -1,6 +1,6 @@
 import { unstable_cache } from "next/cache";
 import { z } from "zod";
-import { provider } from "@/lib/server/ai";
+import { modelsFor } from "@/lib/server/ai";
 import { buildRound } from "@/lib/server/build-round";
 import { AppError } from "@/lib/server/errors";
 import { errorResponse, limit, publicError, readBody, sealedField } from "@/lib/server/http";
@@ -31,7 +31,7 @@ const Body = z.discriminatedUnion("kind", [
 /** Built once per day and shared, so everyone plays the same level. */
 const dailyRound = unstable_cache(
   async (day: string) => buildRound({ notes: topicOfDay(day).notes, count: 6 }, () => {}),
-  ["daily-round-v1"],
+  ["daily-round-v2"],
   { revalidate: 172_800 },
 );
 
@@ -60,7 +60,7 @@ function sourceOf(body: Exclude<z.infer<typeof Body>, { kind: "daily" }>) {
 
 export async function POST(req: Request) {
   try {
-    provider();
+    modelsFor("write");
     limit(req, "round", 30);
     const make = prepare(await readBody(req, Body));
     const encoder = new TextEncoder();

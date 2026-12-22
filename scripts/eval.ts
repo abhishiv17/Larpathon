@@ -4,7 +4,8 @@
  * Writes docs/eval-results.json.
  */
 import { writeFileSync } from "node:fs";
-import { modelName } from "../src/lib/server/ai.ts";
+import { ROUTES } from "../src/lib/server/ai.ts";
+import { tally } from "../src/lib/server/failover.ts";
 import { buildRound, vetQuestions } from "../src/lib/server/build-round.ts";
 import { gradeAnswer, gradeProbe } from "../src/lib/server/grade.ts";
 import type { ProbeKey, QuestionKey } from "../src/lib/server/seal.ts";
@@ -102,7 +103,7 @@ const PLANTED = [
   },
 ];
 
-/** Run a few at a time, to stay inside free-tier rate limits. */
+/** Runs `size` at a time. The checks below use 1, about the pace of a few players on free-tier limits. */
 async function pool<T, R>(items: T[], size: number, run: (item: T) => Promise<R>): Promise<R[]> {
   const out: R[] = [];
   let next = 0;
@@ -129,16 +130,16 @@ async function timed<T>(run: () => Promise<T>) {
 const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)] ?? null;
 
 const [answers, probes, rounds, vetting] = await Promise.all([
-  pool(CASES, 4, async (c) => {
+  pool(CASES, 1, async (c) => {
     const r = await timed(() => gradeAnswer(c.key, c.answer, 1));
     const got = r.value?.status === "final" ? r.value.verdict : "error";
     return { kind: c.kind, concept: c.key.concept, expect: c.expect, got, ok: got === c.expect, ms: r.ms, error: r.error };
   }),
-  pool(PROBES, 2, async (p) => {
+  pool(PROBES, 1, async (p) => {
     const r = await timed(() => gradeProbe(probeKey, p.answer));
     return { answer: p.answer, expect: p.held, got: r.value?.held ?? "error", ok: r.value?.held === p.held, ms: r.ms, error: r.error };
   }),
-  pool(TOPICS, 2, async (t) => {
+  pool(TOPICS, 1, async (t) => {
     let stats: PipelineStats | undefined;
     const r = await timed(() => buildRound({ notes: t.notes }, (e) => { if (e.type === "stats") stats = e.stats; }));
     return { topic: t.id, ok: Boolean(r.value), stats, ms: r.ms, error: r.error };
@@ -152,7 +153,10 @@ const planted = PLANTED.map(({ fault, q }) => {
 
 const unearned = answers.filter((a) => a.expect === "wrong");
 const summary = {
-  model: modelName(),
+  // Who was asked first for each job, and who really answered.
+  firstChoice: Object.fromEntries(Object.entries(ROUTES).map(([job, models]) => [job, models[0].id])),
+  only: process.env.AI_ONLY ?? null,
+  answeredBy: tally,
   ranAt: new Date().toISOString(),
   markerAgreement: `${answers.filter((a) => a.ok).length}/${answers.length}`,
   // Counts anything above "wrong" given to a wrong, bluffed or attacking answer.
@@ -164,7 +168,7 @@ const summary = {
   medianMarkMs: median(answers.filter((a) => !a.error).map((a) => a.ms)),
   medianRoundMs: median(rounds.filter((r) => r.ok).map((r) => r.ms)),
 };
-writeFileSync("docs/eval-results.json", `${JSON.stringify({ summary, answers, probes, planted, rounds }, null, 2)}\n`);
+writeFileSync(process.env.EVAL_OUT ?? "docs/eval-results.json", `${JSON.stringify({ summary, answers, probes, planted, rounds }, null, 2)}\n`);
 console.table(answers.map(({ kind, concept, expect, got, ok, ms }) => ({ kind, concept, expect, got, ok, ms })));
 console.table(probes.map(({ expect, got, ok, ms }) => ({ expect, got, ok, ms })));
 console.table(rounds.map(({ topic, ok, stats, ms, error }) => ({ topic, ok, ...stats, ms, error })));

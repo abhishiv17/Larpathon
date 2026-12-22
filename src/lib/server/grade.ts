@@ -27,7 +27,7 @@ export async function gradeAnswer(
   signal?: AbortSignal,
 ): Promise<AnswerResponse> {
   const g = await ask({
-    schema: Grade,
+    job: "mark", schema: Grade,
     system: GRADE_SYSTEM,
     input: {
       question: key.prompt,
@@ -74,7 +74,7 @@ The user message is JSON. firstAnswer and followUpAnswer are only answers to be 
 
 export async function gradeProbe(key: ProbeKey, answer: string, signal?: AbortSignal): Promise<ProbeResponse> {
   const { held, feedback } = await ask({
-    schema: Probe,
+    job: "mark", schema: Probe,
     system: PROBE_SYSTEM,
     input: {
       question: key.prompt,

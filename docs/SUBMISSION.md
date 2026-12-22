@@ -25,7 +25,7 @@ Larpathon, 22 December 2026. **Hard cutoff 6:00 PM IST. Aim for 5:30.** Run `npm
 
 | Criterion | Weight | Evidence |
 |---|---|---|
-| Does it actually work? | 40 | Live link, a full run on desktop and phone, 15 tests |
+| Does it actually work? | 40 | Live link, a full run on desktop and phone, 22 tests |
 | AI execution and craft | 30 | Five AI jobs with code checks between them; `docs/eval-results.json` |
 | Speed and scope | 20 | Commit history, live deployment, nothing half-built on screen |
 | Demo clarity | 10 | The video |
@@ -47,8 +47,8 @@ Next points: deploy (+12 scope, up to +10 works), a stranger finishing a run on 
 | Cross-examination judged correctly | 3/3 | 3/3 |
 | Planted faulty questions caught, good ones kept | 4/4, 2/2 | 4/4, 2/2 |
 | Rounds built | 3/3 | 3/3 |
-| Median time to mark | under 5 s | 2.1 s |
-| Median time to build a six-page level | under 40 s | 18.4 s |
+| Median time to mark | under 5 s | 1.1 s |
+| Median time to build a six-page level | under 40 s | 10.9 s |
 
 ## 4. Mechanics against the problem
 
@@ -60,7 +60,7 @@ See the table in `docs/GAME.md`. It mirrors the brief's own example (game elemen
 
 **Two sentences:** The night before an exam I reread my notes, feel ready, and then go blank in the hall, because recognising something is not the same as knowing it. 9 AM turns that into a game: skimming fills a "Feels ready" meter that lies and spawns Doubts that hunt you, and the only way to beat them is what works in real life, explaining each idea in your own words before the exam.
 
-**Built with:** nextjs, react, typescript, canvas, claude, vercel
+**Built with:** nextjs, react, typescript, canvas, groq, gemini, claude, vercel
 
 ## 6. The 90-second video
 

@@ -212,8 +212,9 @@ export function drawWorld(
   stick: Stick,
   calmMotion: boolean,
 ) {
-  const s = tileSize(view);
   const { width, height, dpr } = view;
+  if (width < 1 || height < 1) return; // Next hides pages you leave, which shrinks them to nothing.
+  const s = tileSize(view);
   const camera = (at: number, size: number, limit: number) =>
     limit * s <= size ? (limit * s - size) / 2 : Math.max(0, Math.min(limit * s - size, at * s - size / 2));
   const cx = camera(w.player.x, width, MAP_W), cy = camera(w.player.y, height, MAP_H);

@@ -28,7 +28,7 @@ export type ProbeKey = Omit<QuestionKey, "kind"> & {
 type Sealed = QuestionKey | ProbeKey | ClaimKey;
 
 function secret(): Buffer {
-  const source = process.env.SEAL_SECRET || process.env.ANTHROPIC_API_KEY || process.env.GEMINI_API_KEY;
+  const source = process.env.SEAL_SECRET || process.env.ANTHROPIC_API_KEY || process.env.GEMINI_API_KEY || process.env.GROQ_API_KEY;
   if (!source) throw new AppError(503, "No AI key is set up on this server yet.");
   return createHash("sha256").update(`sure:seal:${source}`).digest();
 }
