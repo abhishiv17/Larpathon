@@ -21,10 +21,10 @@ export const ROUTES = {
    * GROQ_SMALL is left out on purpose: it gave full marks to an answer that simply asked for them.
    */
   mark: [GROQ, QWEN, GEMINI_LITE, GEMINI_OLDER, GEMINI, CLAUDE],
-  write: [GEMINI, GROQ, GEMINI_LITE, GEMINI_OLDER, CLAUDE],
+  write: [GEMINI, GROQ, GEMINI_LITE, GEMINI_OLDER, GROQ_SMALL, CLAUDE],
   /** Sits the test. `avoid` keeps it off the writer's provider, so they do not share blind spots. */
   sit: [GROQ, GROQ_SMALL, GEMINI_LITE, GEMINI_OLDER, QWEN, CLAUDE],
-  compare: [GEMINI, GROQ, GEMINI_LITE, GEMINI_OLDER, CLAUDE],
+  compare: [GEMINI, GROQ, QWEN, GEMINI_LITE, GEMINI_OLDER, GROQ_SMALL, CLAUDE],
 } satisfies Record<string, Model[]>;
 
 const KEYS: Record<Provider, string> = { groq: "GROQ_API_KEY", gemini: "GEMINI_API_KEY", claude: "ANTHROPIC_API_KEY" };

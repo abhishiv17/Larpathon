@@ -56,9 +56,9 @@ The "Feels ready" meter lies. Skimming, bluffing and learning all fill it equall
 
 | Job | First choice | Backups, in order |
 |---|---|---|
-| Write questions | `gemini-helium` | `gpt-oss-120b` on Groq, two Gemini Flash-Lite models, Claude Opus 5.6 |
+| Write questions | `gemini-helium` | `gpt-oss-120b` on Groq, two Gemini Flash-Lite models, `gpt-oss-20b` on Groq, Claude Opus 5.6 |
 | Sit the test | `gpt-oss-120b` on Groq | `gpt-oss-20b` on Groq, two Gemini Flash-Lite models, Qwen 3.8 27B on Groq, Claude Opus 5.6 |
-| Compare answers | `gemini-helium` | `gpt-oss-120b` on Groq, two Gemini Flash-Lite models, Claude Opus 5.6 |
+| Compare answers | `gemini-helium` | `gpt-oss-120b` and Qwen 3.8 27B on Groq, two Gemini Flash-Lite models, `gpt-oss-20b` on Groq, Claude Opus 5.6 |
 | Mark and cross-examine | `gpt-oss-120b` on Groq | Qwen 3.8 27B on Groq, two Gemini Flash-Lite models, `gemini-helium`, Claude Opus 5.6 |
 
 The AI that sits the test avoids the company whose model wrote it, so the two are less likely to share a mistake. It only falls back to the same company when the other free models cannot answer.
