@@ -41,6 +41,7 @@ Write exactly ${count} question${count === 1 ? "" : "s"} from the notes.
 - Each question covers a different idea. Keep it under 20 words, plain and concrete, in the language of the notes.
 - keyPoints: only what is essential to be correct. Do not demand detail the question did not ask for.
 - quote: copy the supporting passage from the notes character for character, 15 to 300 characters. Never paraphrase or join separate passages.
+- If alreadyWritten is given, those questions are used. Write about other ideas.
 - bluff: what an overconfident friend would say. Build it on a common misconception. It must be clearly false according to the notes, and nothing about its tone or length should give it away.${
     rematch
       ? "\n- The student already failed the questions in `previous`. Test each of those ideas once more from a new angle. Do not reword the old question."
@@ -115,6 +116,10 @@ export async function vetQuestions(
   return { kept, stats };
 }
 
+/** Try this many times to find enough good questions, but start nothing new after this long: the server stops at 120 s. */
+const TRIES = 3;
+const RETRY_BEFORE_MS = 45_000;
+
 export async function buildRound(
   source: { notes: string; count?: PageCount; previous?: QuestionKey[] },
   emit: (event: RoundEvent) => void,
@@ -125,21 +130,47 @@ export async function buildRound(
   // One spare, so a dropped question does not shrink the level.
   const count = previous ? wanted : wanted + 1;
 
-  emit({ type: "stage", stage: "draft", message: "Writing questions from your notes" });
-  let writer: Provider | undefined;
-  const draft = await ask({
-    job: "write", schema: Draft,
-    system: draftSystem(count, Boolean(previous)),
-    input: { notes, ...(previous && { previous: previous.map((p) => ({ concept: p.concept, question: p.prompt })) }) },
-    signal,
-    onAnswer: (provider) => (writer = provider),
-  });
-  const { kept, stats } = await vetQuestions(notes, draft.questions.slice(0, count), emit, signal, writer);
-  if (kept.length < Math.ceil(wanted / 2))
+  const enough = Math.ceil(wanted / 2);
+  const started = Date.now();
+  let title = "";
+  let kept: Drafted[] = [];
+  let stats: PipelineStats = { drafted: 0, quoteRejected: 0, blindRejected: 0, kept: 0 };
+
+  // A rematch gets one try: the exam falls back to the original questions, which beats a longer wait.
+  for (let n = 1; n <= (previous ? 1 : TRIES) && kept.length < enough; n++) {
+    if (n > 1 && Date.now() - started > RETRY_BEFORE_MS) break;
+    emit({ type: "stage", stage: "draft", message: n === 1 ? "Writing questions from your notes" : "Too many failed the checks. Writing some more" });
+    let writer: Provider | undefined;
+    const draft = await ask({
+      job: "write", schema: Draft,
+      system: draftSystem(count, Boolean(previous)),
+      input: {
+        notes,
+        ...(previous && { previous: previous.map((p) => ({ concept: p.concept, question: p.prompt })) }),
+        ...(kept.length > 0 && { alreadyWritten: kept.map((q) => q.prompt) }),
+      },
+      signal,
+      onAnswer: (provider) => (writer = provider),
+    });
+    title ||= draft.title;
+    // Questions that passed stay, and the counts add up over every try, so the player sees the truth.
+    const before = stats;
+    const total = (s: PipelineStats): PipelineStats => ({
+      drafted: before.drafted + s.drafted,
+      quoteRejected: before.quoteRejected + s.quoteRejected,
+      blindRejected: before.blindRejected + s.blindRejected,
+      kept: before.kept + s.kept,
+    });
+    const fresh = draft.questions.slice(0, count).filter((q) => !kept.some((k) => k.quote === q.quote || k.prompt === q.prompt));
+    const vetted = await vetQuestions(notes, fresh, (e) => emit(e.type === "stats" ? { ...e, stats: total(e.stats) } : e), signal, writer);
+    kept = [...kept, ...vetted.kept];
+    stats = total(vetted.stats);
+  }
+  if (kept.length < enough)
     throw new AppError(502, "Too few questions passed the checks. Try again, or add more detail to your notes.");
 
   return {
-    title: draft.title,
+    title,
     stats,
     questions: kept.slice(0, wanted).map(({ concept, prompt, idealAnswer, keyPoints, quote, bluff }) => ({
       id: crypto.randomUUID(),

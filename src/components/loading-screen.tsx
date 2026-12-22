@@ -50,7 +50,7 @@ export function LoadingScreen({ scene, stage, stats, message, concepts, minutes,
           <>
             <ol className="pipeline" aria-label="Campus preparation">
               {stages.map(({ id, title, detail }, index) => {
-                const done = Boolean(stats) || index < current;
+                const done = index < current;
                 const active = !done && index === current;
                 return (
                   <li key={id} className="pipeline-step" data-state={done ? "done" : active ? "active" : undefined}
