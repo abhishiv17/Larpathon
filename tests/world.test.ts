@@ -248,3 +248,17 @@ test("getting it wrong over and over earns nothing", () => {
   for (let i = 0; i < 5; i++) explained(w, 0, false);
   assert.deepEqual([w.bonus, w.roll], [bonus, roll]);
 });
+
+test("leaning on a red light costs you once, not every step", () => {
+  let checked = 0;
+  for (let start = 0; start < 12; start++) {
+    const w = createWorld("hour", "a", 3);
+    Object.assign(w, { time: start, crowd: [], dogs: [], pings: [] });
+    Object.assign(w.player, { x: 9.7, y: 13.5 });
+    let stops = 0;
+    for (let i = 0; i < 60; i++) stops += step(w, { x: 1, y: 0 }, 1 / 60).filter((e) => e === "stopped").length;
+    assert.ok(stops <= 1, `stopped ${stops} times in a second`);
+    checked += stops;
+  }
+  assert.ok(checked > 0, "never met a red light");
+});

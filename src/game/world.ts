@@ -91,6 +91,8 @@ export type World = {
   kabirLeft: number;
   banished: number;
   kabirWins: number;
+  /** Until then the guard only holds you back: one red light, one telling-off. */
+  toldOffUntil: number;
   /** On a roll: useful things done close together, when the roll runs out, and the points it has earned. */
   roll: number;
   rollUntil: number;
@@ -188,6 +190,7 @@ export function createWorld(mode: Mode, seed: string, pageCount: number): World 
     kabirLeft: 2,
     banished: 0,
     kabirWins: 0,
+    toldOffUntil: 0,
     roll: 0,
     rollUntil: 0,
     bonus: 0,
@@ -369,6 +372,8 @@ function passSignal(w: World, signal: number, dir: number): WorldEvent[] {
   const light = lightNow(w, signal);
   if (light === "red") {
     w.player.x -= dir * 0.9;
+    if (w.time < w.toldOffUntil) return [];
+    w.toldOffUntil = w.time + 2;
     w.focus = Math.max(0, w.focus - 6);
     w.wave = 0;
     w.lastSignal = null;
