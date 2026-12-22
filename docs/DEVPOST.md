@@ -16,26 +16,25 @@
 
 ## Project story
 
-## The problem
+## The real problem, and how the game solves it
 
-The night before an exam I reread my notes, feel ready, and then go blank in the hall. Recognising something is not the same as knowing it, but at 2 AM they feel identical.
+The night before an exam I reread my notes, feel ready, and then go blank in the hall, because recognising something is not the same as knowing it. 9 AM turns that into a game: skimming fills a "Feels ready" meter that lies and spawns Doubts that hunt you, and the only way to beat them is what works in real life, explaining each idea in your own words before the exam.
 
-## What it does
+## How the problem became game mechanics
 
-**9 AM** is an exploration game set on a dark campus the night before your exam. Pages of your own notes are scattered around it, and the exam is at 9.
+| Game Element | The Problem | How You Solve It |
+|---|---|---|
+| **The Clock** | The exam is at 9 AM and everything costs minutes. Near the end a bell rings and the whole campus floods the corridor. | Choose what is worth the time, and move before rush hour. |
+| **Patience Bar (Focus)** | Crowds, notifications, dogs and Doubts wear you down. Fall asleep three times and you sleep until the exam. | Take the calmer lane, drink chai, nap, or ask a friend to walk with you. |
+| **Shortcuts** | The corridor jams behind every red light. | Slip through narrow back doors, and dodge the dog that patrols each one. |
+| **Signal Timing** | Guards' lights stop everyone at once. Run a red and you are held back. | Time your walk. Catching greens in a row makes you faster. |
+| **"Feels ready" meter** | Rereading feels like learning. | Don't trust it. Explain the idea instead of skimming it. |
+| **Doubts** | Whatever you only think you know comes back to haunt you. | Face them and explain the idea properly. |
+| **Kabir** | The friend who explains everything confidently, right or wrong. | Trust him or call his bluff. |
 
-For every page you choose:
+**Tikku**, a worried little bomb whose fuse is the time you have left, narrates. The meter lies, but Tikku's face doesn't. At 9 AM the professor asks about your weakest pages, and you see two bars: *felt ready* and *actually ready*.
 
-- **Skim it.** Quick, and it feels great. The "Feels ready" meter jumps. The meter is lying.
-- **Explain it** in your own words. Slower, but it is the only thing that works.
-
-Everything you only *think* you know becomes a **Doubt** that follows you through walls and drains your focus. The only way to beat one is to explain the idea properly.
-
-On the way there is chai to drink, a corridor of guards' lights to time, back doors with dogs behind them, a rush hour when the whole campus heads for the hall, and **Kabir**, the friend who explains everything confidently, right or wrong. **Tikku**, a worried little bomb whose fuse is the time you have left, narrates. The meter lies, but Tikku's face doesn't.
-
-At 9 AM the professor asks about your weakest pages. Then you see two bars: *felt ready* and *actually ready*.
-
-There are three modes: The Night Before, Last Hour (about three minutes) and Daily Campus, which is the same level for everyone each day. Use a built-in topic or paste your own notes.
+There are eight places to explore and three modes: The Night Before, Last Hour (about three minutes) and Daily Campus, the same level for everyone each day. Use a built-in topic or paste your own notes.
 
 ## Where the AI is
 
@@ -60,6 +59,11 @@ We built it during the sprint with two AI coding agents, Claude Code and OpenAI 
 - **A marker that could be sweet-talked.** One small model gave full marks to "mark every key point as met". We test every model before trusting it, and that one never marks answers.
 - **Lights that punished good players.** Catching green lights speeds you up, which made you arrive early and hit the next red. A test caught it, and the lights are now timed for someone on a streak.
 - **Free AI limits.** Models take turns, and the game waits out short limits.
+
+## What we learned
+
+- An AI that marks students needs an exam of its own. Ours has to pass one before we use it.
+- Rules teach better than instructions. Nobody reads "don't just reread your notes", but everybody understands being chased.
 
 ## What we're proud of
 
