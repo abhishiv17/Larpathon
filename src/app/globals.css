@@ -1,4 +1,4 @@
-﻿:root {
+:root {
   color-scheme: light;
   --night: #1d1a17;
   --cream: #efe6d8;
@@ -433,3 +433,8 @@ kbd {
 @media (prefers-reduced-motion: reduce) {
   .hud-clock.is-late { animation: none; }
 }
+
+/* Headings take focus for screen readers; they are not controls. */
+.card [tabindex="-1"]:focus-visible, [tabindex="-1"]:focus-visible { outline: none; box-shadow: none; }
+.sheet, dialog { scrollbar-width: thin; }
+@media (max-width: 400px) { .study-choices { grid-template-columns: 1fr; } }

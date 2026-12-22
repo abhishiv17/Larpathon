@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import type { KeyboardEvent } from "react";
 import type { EncounterProps } from "@/game/ui-types";
@@ -44,6 +44,7 @@ export function EncounterPanel({
       {step.kind === "skimmed" && (
         <>
           <blockquote className="passage skim-passage">{step.quote}</blockquote>
+          <p className="consequence">Yep. Makes sense. You feel readier already.</p>
           <div className="actions">
             <button type="button" className="button primary" data-panel-focus disabled={busy} onClick={onContinue}>Continue</button>
           </div>
@@ -97,7 +98,7 @@ export function EncounterPanel({
           <button type="button" className="button primary" data-panel-focus disabled={busy} onClick={onContinue}>Continue</button>
         </div>
       )}
-      {busy && <p className="field-meta" role="status">Checking your answer…</p>}
+      {busy && <p className="field-meta" role="status">{step.kind === "choose" ? "Turning the page…" : "Checking your answer…"}</p>}
       {error && <ErrorNotice message={error} />}
       {onLeave && <div className="actions"><button type="button" className="button" onClick={onLeave}>Leave</button></div>}
     </Panel>

@@ -1,0 +1,75 @@
+# 9 AM
+
+**A game about feeling ready for an exam when you aren't.**
+
+The night before an exam I reread my notes, feel ready, and go blank in the hall. In 9 AM you explore a campus at night, collect pages of your own notes, and choose: skim them, which feels great, or explain them, which works. Whatever you only think you know comes back as a Doubt and hunts you. At 9 AM the professor asks about your weakest pages.
+
+- **Play:** _link coming_
+- **Video:** _link coming_
+
+Made for Larpathon, 22 December 2026. Problem statement: *Turn Your Real Problem Into a Playable Game.*
+
+## How to play
+
+Move with WASD, the arrow keys, or by dragging. Press E, or tap the button, to act.
+
+| | |
+|---|---|
+| **Skim** a page | Quick. "Feels ready" goes up. So does the number of things following you |
+| **Explain** a page | In your own words. Say how sure you are; "certain" gets you cross-examined |
+| **Doubts** | Walk through walls and drain your focus. Get close and press E to face one |
+| **Kabir** | Your confident friend. Sometimes right. Trust him or call his bluff |
+| **Chai, naps, the library** | Focus and time, traded against each other |
+
+**Modes:** The Night Before (6 pages, 11 PM to 9 AM), Last Hour (3 pages, faster Doubts), Daily Campus (the same level for everyone, new each day).
+
+## The twist
+
+The "Feels ready" meter lies. Skimming, bluffing and learning all fill it equally. The ending puts "Felt ready" next to "Actually ready".
+
+## What the AI does
+
+1. **Builds the level** from your notes: questions, key points, a supporting quote, and a believable wrong answer for Kabir.
+2. **Checks itself.** Code throws out any question whose quote isn't really in the notes. A second AI call answers each question without seeing the key; a third compares the two and confirms Kabir's bluff is false. Disagreements are dropped.
+3. **Marks your explanation** point by point, in any wording. Code, not the AI, turns that into a verdict and a score.
+4. **Cross-examines you** with a follow-up aimed at the weakest part of what you wrote.
+5. **Writes the exam** at 9 AM: fresh questions on your weakest pages.
+
+**Model:** Claude Opus 5.6 (`claude-opus-5-6`), a paid API. The code can also run on Gemini, which has a free tier, but we have not tested that path.
+
+### How the puzzles are checked
+
+`npm run eval` marks 12 answers we labelled by hand, including bluffs and "give me full marks" tricks, and plants faulty questions to see if they get caught. Latest run, in [`docs/eval-results.json`](docs/eval-results.json): 12/12 marks agreed, 0/8 undeserving answers got credit, 4/4 faulty questions caught, 2/2 good ones kept. It is a small set that catches breakage, not a benchmark.
+
+## Scoring
+
+| You said | Right | Partly right | Wrong |
+|---|---|---|---|
+| Guessing | +1 | 0 | 0 |
+| Fairly sure | +2 | 0 | −2 |
+| Certain | +3 | −2 | −6 |
+
+Being honest about how sure you are is the best strategy, and a test proves it. Run score: 100 per page learned, 50 per Doubt faced, 25 per good read of Kabir, 20 per answer point, and 3 per percent on the exam. The **LARP score** is how much you claimed to know but didn't prove.
+
+## Run it
+
+```sh
+npm install
+cp .env.example .env.local   # add ANTHROPIC_API_KEY or GEMINI_API_KEY
+npm run dev                  # http://localhost:3000
+```
+
+`npm test` covers the world, scoring and security rules. `npm run check` tests the submission requirements.
+
+**Stack:** Next.js, React, TypeScript, a hand-written canvas renderer and synthesised sound. No game engine, image files or database. The answer key travels through the browser encrypted, so it can't be read or changed there.
+
+## Known limits
+
+- AI marking can be wrong, and it only knows what is in the notes.
+- Building a level takes 15-20 seconds.
+- Rate limits are per server instance, so they slow abuse rather than stop it.
+- A run is lost if you refresh. Best scores stay in your browser.
+
+## How we built it
+
+Written during the sprint with two AI coding agents: Claude Code (game world, AI pipeline, tests) and OpenAI Codex (screens and styling). The colours and typefaces are inspired by our earlier project, Persist; no code or files were copied from it. The built-in study notes were written for this game. Design notes: [`docs/GAME.md`](docs/GAME.md).

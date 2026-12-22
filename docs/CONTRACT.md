@@ -1,4 +1,4 @@
-# API contract
+# API reference
 
 Types live in `src/lib/types.ts`. Scoring lives in `src/lib/score.ts`. The UI must use both and never recompute points.
 

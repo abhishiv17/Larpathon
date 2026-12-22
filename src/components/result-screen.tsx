@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useRef, useState } from "react";
 import type { Mode, ResultProps } from "@/game/ui-types";
@@ -79,7 +79,9 @@ export function ResultScreen({ mode, topic, result, best, isBest, onAgain, onHom
     <section className="screen result-screen" aria-labelledby="result-heading" onKeyDown={preventRepeatActivation}>
       <header className="result-heading">
         <p className="eyebrow mono">{modeLabels[mode]} · {topic}</p>
-        <h1 id="result-heading" tabIndex={-1} data-focus>Exam results</h1>
+        <h1 id="result-heading" tabIndex={-1} data-focus>
+          You felt {feltReady}% ready. {feltReady > actuallyReady ? "You were" : "You really were"} {actuallyReady}%.
+        </h1>
       </header>
       <div className="card screen-sheet">
         <div className="readiness">

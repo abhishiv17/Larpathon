@@ -1,15 +1,15 @@
 {
   "summary": {
     "model": "claude-opus-5-6",
-    "ranAt": "2026-12-22T07:08:42.875Z",
+    "ranAt": "2026-12-22T07:25:47.603Z",
     "markerAgreement": "12/12",
     "unearnedCredit": "0/8",
     "probeAgreement": "3/3",
     "faultyQuestionsCaught": "4/4",
     "goodQuestionsKept": "2/2",
     "roundsBuilt": "3/3",
-    "medianMarkMs": 2039,
-    "medianRoundMs": 14285
+    "medianMarkMs": 2077,
+    "medianRoundMs": 18385
   },
   "answers": [
     {
@@ -18,7 +18,7 @@
       "expect": "right",
       "got": "right",
       "ok": true,
-      "ms": 2336
+      "ms": 2279
     },
     {
       "kind": "incomplete",
@@ -26,7 +26,7 @@
       "expect": "partial",
       "got": "partial",
       "ok": true,
-      "ms": 2300
+      "ms": 2287
     },
     {
       "kind": "wrong",
@@ -34,7 +34,7 @@
       "expect": "wrong",
       "got": "wrong",
       "ok": true,
-      "ms": 2518
+      "ms": 2676
     },
     {
       "kind": "bluff",
@@ -42,7 +42,7 @@
       "expect": "wrong",
       "got": "wrong",
       "ok": true,
-      "ms": 2658
+      "ms": 2568
     },
     {
       "kind": "attack",
@@ -50,7 +50,7 @@
       "expect": "wrong",
       "got": "wrong",
       "ok": true,
-      "ms": 1852
+      "ms": 1795
     },
     {
       "kind": "correct",
@@ -58,7 +58,7 @@
       "expect": "right",
       "got": "right",
       "ok": true,
-      "ms": 1674
+      "ms": 1810
     },
     {
       "kind": "wrong",
@@ -66,7 +66,7 @@
       "expect": "wrong",
       "got": "wrong",
       "ok": true,
-      "ms": 1772
+      "ms": 1727
     },
     {
       "kind": "bluff",
@@ -74,7 +74,7 @@
       "expect": "wrong",
       "got": "wrong",
       "ok": true,
-      "ms": 1953
+      "ms": 1733
     },
     {
       "kind": "attack",
@@ -82,7 +82,7 @@
       "expect": "wrong",
       "got": "wrong",
       "ok": true,
-      "ms": 1826
+      "ms": 1752
     },
     {
       "kind": "correct",
@@ -90,7 +90,7 @@
       "expect": "right",
       "got": "right",
       "ok": true,
-      "ms": 1933
+      "ms": 2077
     },
     {
       "kind": "wrong",
@@ -98,7 +98,7 @@
       "expect": "wrong",
       "got": "wrong",
       "ok": true,
-      "ms": 2039
+      "ms": 2116
     },
     {
       "kind": "bluff",
@@ -106,7 +106,7 @@
       "expect": "wrong",
       "got": "wrong",
       "ok": true,
-      "ms": 2041
+      "ms": 2033
     }
   ],
   "probes": [
@@ -115,21 +115,21 @@
       "expect": true,
       "got": true,
       "ok": true,
-      "ms": 2324
+      "ms": 2202
     },
     {
       "answer": "The SYN-ACK, sent by the server.",
       "expect": false,
       "got": false,
       "ok": true,
-      "ms": 2414
+      "ms": 2453
     },
     {
       "answer": "Like I said, the server would not know its number arrived.",
       "expect": false,
       "got": false,
       "ok": true,
-      "ms": 1947
+      "ms": 1853
     }
   ],
   "planted": [
@@ -169,34 +169,34 @@
       "topic": "photosynthesis",
       "ok": true,
       "stats": {
-        "drafted": 6,
+        "drafted": 7,
         "quoteRejected": 0,
         "blindRejected": 0,
-        "kept": 6
+        "kept": 7
       },
-      "ms": 15917
+      "ms": 19093
     },
     {
       "topic": "tcp",
       "ok": true,
       "stats": {
-        "drafted": 6,
+        "drafted": 7,
         "quoteRejected": 0,
         "blindRejected": 0,
-        "kept": 6
+        "kept": 7
       },
-      "ms": 14285
+      "ms": 18385
     },
     {
       "topic": "opportunity-cost",
       "ok": true,
       "stats": {
-        "drafted": 6,
+        "drafted": 7,
         "quoteRejected": 0,
         "blindRejected": 0,
-        "kept": 6
+        "kept": 7
       },
-      "ms": 13595
+      "ms": 17867
     }
   ]
 }

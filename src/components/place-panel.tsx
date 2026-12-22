@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import type { PauseProps, PlaceProps } from "@/game/ui-types";
 import { Panel } from "./game-ui";

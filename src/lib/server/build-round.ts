@@ -35,8 +35,9 @@ ${DATA_RULE}
 Write exactly ${count} question${count === 1 ? "" : "s"} from the notes.
 - Ask why, how, what would happen if, or what is the difference. Aim at common misconceptions. Avoid questions answered by one memorised word.
 - Each must be answerable in one or two sentences using only the notes, with one clearly correct answer.
+- Ask one thing at a time. Never join two questions. Someone playing on a phone should be able to answer in under 20 words.
 - Do not give away the answer in the question, or in another question.
-- Each question covers a different idea. Keep it under 30 words, in the language of the notes.
+- Each question covers a different idea. Keep it under 20 words, plain and concrete, in the language of the notes.
 - keyPoints: only what is essential to be correct. Do not demand detail the question did not ask for.
 - quote: copy the supporting passage from the notes character for character, 15 to 300 characters. Never paraphrase or join separate passages.
 - bluff: what an overconfident friend would say. Build it on a common misconception. It must be clearly false according to the notes, and nothing about its tone or length should give it away.${

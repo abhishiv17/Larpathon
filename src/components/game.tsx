@@ -25,7 +25,7 @@ import { TitleScreen } from "./title-screen";
 type Run = { mode: Mode; round: Round; world: World };
 type Exam = { questions: Question[]; pages: number[]; outcomes: Outcome[] };
 type Panel =
-  | { kind: "encounter"; page: number; step: EncounterStep; probeSealed?: string }
+  | { kind: "encounter"; source: "page" | "doubt" | "exam"; page: number; step: EncounterStep; probeSealed?: string }
   | { kind: "kabir"; page: number; claim: KabirClaim; result: (KabirResult & { consequence: string }) | null }
   | { kind: "place"; station: "bed" | "chai" | "hall" | "kabir" }
   | { kind: "pause" };
@@ -232,11 +232,12 @@ export function Game({ topics, daily }: {
       sound("page");
       openPanel({
         kind: "encounter",
+        source: "page",
         page: target.page,
         step: { kind: "choose", skimMinutes: run.world.rules.cost.skim, explainMinutes: explainCost(run.world) },
       });
     } else if (target.kind === "doubt") {
-      openPanel({ kind: "encounter", page: target.page, step: { kind: "answer", prompt: run.round.questions[target.page].prompt, draft: "" } });
+      openPanel({ kind: "encounter", source: "doubt", page: target.page, step: { kind: "answer", prompt: run.round.questions[target.page].prompt, draft: "" } });
     } else if (target.station === "kabir") {
       talkToKabir(run);
     } else {
@@ -326,7 +327,7 @@ export function Game({ topics, daily }: {
       return;
     }
     if (examAt < exam.questions.length) {
-      openPanel({ kind: "encounter", page: 0, step: { kind: "answer", prompt: exam.questions[examAt].prompt, draft: "" } });
+      openPanel({ kind: "encounter", source: "exam", page: 0, step: { kind: "answer", prompt: exam.questions[examAt].prompt, draft: "" } });
       return;
     }
     const done = finish(run.world, outcomes, exam.outcomes);
@@ -354,13 +355,14 @@ export function Game({ topics, daily }: {
     const missing = originals.slice(0, originals.length - paper.questions.length);
     const questions = [...paper.questions, ...missing];
     setExam({ questions, pages, outcomes: [] });
-    openPanel({ kind: "encounter", page: 0, step: { kind: "answer", prompt: questions[0].prompt, draft: "" } });
+    openPanel({ kind: "encounter", source: "exam", page: 0, step: { kind: "answer", prompt: questions[0].prompt, draft: "" } });
   }
 
   // --- Kabir and the other places ---
 
   function talkToKabir({ world, round }: Run) {
-    const open = world.pages.filter((p) => p.state !== "learned");
+    // Not Doubts: the player may have just read those answers.
+    const open = world.pages.filter((p) => p.state === "missing" || p.state === "skimmed");
     if (world.kabirLeft === 0 || open.length === 0) return openPanel({ kind: "place", station: "kabir" });
     void attempt(async () => {
       const { index } = open[Math.floor(Math.random() * open.length)];
@@ -453,7 +455,7 @@ export function Game({ topics, daily }: {
       )}
       {encounter && (
         <EncounterPanel
-          source={inExam ? "exam" : run.world.doubts.some((d) => d.page === encounter.page) ? "doubt" : "page"}
+          source={encounter.source}
           concept={questionFor(encounter).concept}
           progress={inExam ? { index: encounter.step.kind === "verdict" ? examAt - 1 : examAt, total: exam.questions.length } : null}
           step={encounter.step} busy={busy} error={error}
