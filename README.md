@@ -201,7 +201,7 @@ docs             design notes, AI results and pictures
 
 ## Known limits
 
-- **Say it** uses the browser's own speech recognition, so the button only shows in browsers that have it. Some browsers, Chrome included, send the audio to their own service to turn it into text. We never receive or store it.
+- **Say it** uses the browser's own speech recognition, so the button only shows in browsers that have it. It listens until you press Stop, or for a minute of silence. Some browsers, Chrome included, send the audio to their own service to turn it into text. We never receive or store it.
 - AI marking can be wrong. It judges by your notes, so if they have a mistake, so does the game.
 - A "certain" follow-up can ask about something your notes don't cover.
 - Building a level usually takes 5 to 20 seconds.

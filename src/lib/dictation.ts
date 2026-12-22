@@ -15,3 +15,11 @@ export function speechProblem(code: string): string | null {
   if (code === "audio-capture") return "No microphone found. Type your answer instead.";
   return "Voice isn't working in this browser right now. Type your answer instead.";
 }
+
+/** How long the microphone waits through silence before it turns itself off. */
+export const QUIET_LIMIT = 60_000;
+
+/** Browsers stop listening after every pause. True when we should start again, because the player is only thinking. */
+export function keepListening(error: string | null, quietFor: number): boolean {
+  return (error === null || error === "no-speech") && quietFor < QUIET_LIMIT;
+}

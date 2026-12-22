@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { joinSpeech, speechProblem } from "@/lib/dictation";
+import { joinSpeech, keepListening, speechProblem } from "@/lib/dictation";
 
 /** The parts of the browser's speech recognition we use. TypeScript does not ship these. */
 type Recognition = {
@@ -29,8 +29,13 @@ export function SpeakButton({ value, max, busy, onChange }: {
 }) {
   const supported = useSyncExternalStore(noSubscription, () => Boolean(recognizer()), () => false);
   const session = useRef<Recognition | null>(null);
-  /** The text this button wrote last. Anything else in the box means the player typed. */
-  const written = useRef(value);
+  /** True from "Say it" until the player stops, even while the browser is between two listens. */
+  const wanted = useRef(false);
+  const restart = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  /** When we last heard a word. */
+  const heardAt = useRef(0);
+  /** What this button wrote that the box has yet to move past, oldest first. Anything else in the box was typed. */
+  const written = useRef<string[]>([]);
   const change = useRef(onChange);
   const [listening, setListening] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -40,6 +45,8 @@ export function SpeakButton({ value, max, busy, onChange }: {
   });
 
   function drop() {
+    wanted.current = false;
+    clearTimeout(restart.current);
     const live = session.current;
     if (!live) return;
     session.current = null;
@@ -50,43 +57,69 @@ export function SpeakButton({ value, max, busy, onChange }: {
 
   // Submitting or typing takes over from the microphone.
   useEffect(() => {
-    if (session.current && (busy || value !== written.current)) {
+    if (!wanted.current && !session.current) return;
+    // Words can arrive faster than the box redraws, so it may show something we wrote a moment ago.
+    const shown = written.current.indexOf(value);
+    if (busy || shown < 0) {
       drop();
       setListening(false);
+    } else {
+      written.current.splice(0, shown);
     }
   }, [busy, value]);
 
-  function toggle() {
-    if (session.current) {
-      session.current.stop(); // Keeps the last words, then ends by itself.
-      return;
-    }
+  function finish(error: string | null) {
+    wanted.current = false;
+    setListening(false);
+    setProblem(error && speechProblem(error));
+  }
+
+  function listen() {
     const Recognizer = recognizer();
-    if (!Recognizer) return;
+    if (!Recognizer) return finish("failed");
     const live = new Recognizer();
-    const before = value;
+    const before = written.current.at(-1) ?? "";
+    let failure: string | null = null;
     live.lang = navigator.language || "en-US";
     live.interimResults = true;
     live.continuous = !/android/i.test(navigator.userAgent); // Android repeats every phrase in this mode.
     live.onresult = ({ results }) => {
-      written.current = joinSpeech(before, Array.from(results, (r) => r[0].transcript).join(" "), max);
-      change.current(written.current);
+      heardAt.current = Date.now();
+      const text = joinSpeech(before, Array.from(results, (r) => r[0].transcript).join(" "), max);
+      written.current.push(text);
+      change.current(text);
     };
-    live.onerror = ({ error }) => setProblem(speechProblem(error));
+    live.onerror = ({ error }) => {
+      failure = error;
+    };
     live.onend = () => {
       session.current = null;
-      setListening(false);
+      if (!wanted.current) return finish(failure === "no-speech" ? null : failure);
+      if (keepListening(failure, Date.now() - heardAt.current)) restart.current = setTimeout(listen, 250);
+      else finish(failure ?? "no-speech");
     };
-    written.current = value;
-    setProblem(null);
     try {
       live.start();
     } catch {
-      setProblem(speechProblem("failed"));
-      return;
+      return finish("failed");
     }
     session.current = live;
+  }
+
+  function toggle() {
+    if (wanted.current || session.current) {
+      wanted.current = false;
+      clearTimeout(restart.current);
+      if (session.current) session.current.stop(); // Keeps the last words, then ends by itself.
+      else finish(null);
+      return;
+    }
+    wanted.current = true;
+    heardAt.current = Date.now();
+    written.current = [value];
+    setProblem(null);
     setListening(true);
+    listen();
   }
 
   if (!supported) return null;
@@ -96,7 +129,7 @@ export function SpeakButton({ value, max, busy, onChange }: {
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" /></svg>
         {listening ? "Stop" : "Say it"}
       </button>
-      <p className="field-meta" role="status">{listening ? "Listening. Explain it out loud." : problem}</p>
+      <p className="field-meta" role="status">{listening ? "Listening. Take your time, and press Stop when you're done." : problem}</p>
     </div>
   );
 }
