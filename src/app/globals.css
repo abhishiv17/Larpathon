@@ -190,10 +190,9 @@ kbd {
 }
 .pipeline-step[data-state="done"] { box-shadow: inset 4px 0 0 #547326; }
 .pipeline-step[data-state="active"] { background: var(--orange-soft); box-shadow: inset 4px 0 0 var(--orange); }
-.pipeline-step p, .pipeline-step > span, .loading-tip { color: var(--subtle); font-size: .85rem; }
+.pipeline-step p, .pipeline-step > span { color: var(--subtle); font-size: .85rem; }
 .noticed { padding-left: 1.2rem; }
 .noticed li + li { margin-top: .3rem; }
-.loading-tip { border-top: var(--line); padding-top: .75rem; }
 .stat-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; }
 .stat-grid > div { padding: .55rem .65rem; border-radius: 6px; background: var(--muted); }
 .stat-grid dt { font-size: .78rem; }
@@ -210,7 +209,7 @@ kbd {
 }
 .hud button { pointer-events: auto; }
 .hud-top { display: flex; justify-content: space-between; align-items: flex-start; gap: .35rem; }
-.hud-status, .hud-controls, .hud-pages, .hud-toast p {
+.hud-status, .hud-controls, .hud-pages {
   border: 1px solid #85786a;
   border-radius: 8px;
   background: var(--night);
@@ -267,10 +266,6 @@ kbd {
 .page-skimmed .page-mark { border-style: solid; clip-path: polygon(0 0, 65% 0, 100% 30%, 100% 100%, 0 100%); background: var(--cream); }
 .page-learned .page-mark { border: 0; background: var(--lime); clip-path: polygon(0 50%, 35% 79%, 87% 9%, 100% 22%, 38% 100%, 0 64%); }
 .page-doubt .page-mark { border: 0; background: var(--orange); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
-.hud-toast { display: flex; justify-content: center; margin-top: .35rem; }
-.hud-toast p { max-width: min(100%, 26rem); padding: .28rem .55rem; font-size: .82rem; text-align: center; }
-.hud-toast p[data-tone="good"] { color: var(--lime); }
-.hud-toast p[data-tone="bad"] { color: #ff9d77; }
 .hud-action {
   position: absolute;
   bottom: max(1rem, env(safe-area-inset-bottom));
@@ -427,7 +422,6 @@ kbd {
   .grade { min-width: 4rem; padding-inline: .4rem; }
 }
 @media (max-height: 450px) {
-  .hud-toast { justify-content: flex-end; }
   .hud-action { min-height: 44px; bottom: .45rem; }
 }
 @media (prefers-reduced-motion: reduce) {

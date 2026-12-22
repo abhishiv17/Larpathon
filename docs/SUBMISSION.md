@@ -25,7 +25,7 @@ Larpathon, 22 December 2026. **Hard cutoff 6:00 PM IST. Aim for 5:30.** Run `npm
 
 | Criterion | Weight | Evidence |
 |---|---|---|
-| Does it actually work? | 40 | Live link, a full run on desktop and phone, 31 tests |
+| Does it actually work? | 40 | Live link, a full run on desktop and phone, 34 tests |
 | AI execution and craft | 30 | Five AI jobs with code checks between them; `docs/eval-results.json` |
 | Speed and scope | 20 | Commit history, live deployment, nothing half-built on screen |
 | Demo clarity | 10 | The video |

@@ -5,7 +5,9 @@ import { useState } from "react";
 import type { Mode, TitleProps } from "@/game/ui-types";
 import type { RoundRequest } from "@/lib/types";
 import { MAX_NOTES, MIN_NOTES } from "./game-data";
+import { LINES } from "@/game/tikku";
 import { preventRepeatActivation } from "./game-ui";
+import { Narrator } from "./narrator";
 
 const modes = [
   { id: "night", label: "The Night Before", duration: "5–8 min" },
@@ -27,6 +29,7 @@ export function TitleScreen({ topics, dailyTopic, notes, best, initialMode, onNo
   return (
     <section className="screen title-screen" aria-labelledby="title-heading">
       <div className="title-intro">
+        <Narrator size="large" {...LINES.intro} fuse={1} minutes={-60} />
         <h1 id="title-heading" className="title-clock mono">9 <span>AM</span></h1>
         <p>You reread your notes, feel ready, then go blank.</p>
         <p className="controls"><kbd>WASD</kbd> / arrows or drag to move. <kbd>E</kbd> to act.</p>

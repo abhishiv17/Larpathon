@@ -3,7 +3,10 @@
 import { useEffect, useState } from "react";
 import type { LoadingProps } from "@/game/ui-types";
 import type { Stage } from "@/lib/types";
+import { LINES } from "@/game/tikku";
+import { EXAM_AT } from "@/game/world";
 import { ErrorNotice, preventRepeatActivation } from "./game-ui";
+import { Narrator } from "./narrator";
 
 const stages: { id: Stage; title: string; detail: string }[] = [
   { id: "draft", title: "Draft", detail: "AI writes questions from the study material." },
@@ -17,7 +20,7 @@ const tips = [
   "Need focus? Get chai at the canteen or nap in your room.",
 ];
 
-export function LoadingScreen({ scene, stage, stats, message, concepts, error, onRetry, onBack }: LoadingProps) {
+export function LoadingScreen({ scene, stage, stats, message, concepts, minutes, error, onRetry, onBack }: LoadingProps) {
   const [tip, setTip] = useState(0);
 
   useEffect(() => {
@@ -35,12 +38,13 @@ export function LoadingScreen({ scene, stage, stats, message, concepts, error, o
         <h1 id="loading-heading" tabIndex={-1} data-focus>
           {exam ? "The professor is writing your paper." : "Preparing the campus"}
         </h1>
-        <p role="status">{error ? "Preparation paused." : message || (exam ? "The clock has reached exam time." : "Waiting for the draft…")}</p>
+        <p role="status">{error ? "Preparation paused." : message || (exam ? "Nobody is talking." : "Waiting for the draft…")}</p>
         {exam ? (
           <>
             <h2 className="eyebrow mono">The professor noticed</h2>
             {concepts.length > 0 ? <ul className="noticed">{concepts.map((concept, index) => <li key={index}>{concept}</li>)}</ul>
               : <p>Every concept is fair game.</p>}
+            <div className="loading-say"><Narrator size="small" {...(minutes < EXAM_AT ? LINES.early : LINES.time)} fuse={0} minutes={minutes} /></div>
           </>
         ) : (
           <>
@@ -65,7 +69,7 @@ export function LoadingScreen({ scene, stage, stats, message, concepts, error, o
                 <div key={label}><dt>{label}</dt><dd className="mono">{count ?? "—"}</dd></div>
               ))}
             </dl>
-            <p className="loading-tip">{tips[tip]}</p>
+            <div className="loading-say"><Narrator size="small" mood="calm" fuse={1} minutes={minutes} text={tips[tip]} lineKey={tip} /></div>
           </>
         )}
         {error && (

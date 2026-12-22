@@ -45,6 +45,8 @@ Tikku is the friend who sets six alarms for you. Punctual, blunt, easily alarmed
 | `asleep` | You fall asleep | Slumped, wind-up key drooping, spark down to a dot |
 | `ringing` | 9 AM | Fuse gone, two bells pop out of its cap, whole body shakes |
 
+**When it has nothing to say, its face is the honest meter.** The further "Feels ready" runs ahead of what you have proved, the more suspicious it looks. The rules and lines live in `src/game/tikku.ts`.
+
 Each mood must differ by pose and eyebrows, not only by colour. With reduced motion on, show the pose and skip the movement.
 
 ## Lines
@@ -52,14 +54,16 @@ Each mood must differ by pose and eyebrows, not only by colour. With reduced mot
 
 | Moment | Tikku says |
 |---|---|
+| Title screen | "I'm Tikku. My fuse is how long you've got." |
 | Start | "Find your pages. Exam's at 9. I'm already nervous." |
 | Skimmed a page | "Feels great, doesn't it? Something just started following you." |
 | Learned a page | "Now that one you actually know. I checked." |
 | Doubt touches you | "That's a Doubt. Face it with E. It hates explanations." |
+| Explained it wrong | "That's a Doubt now. Explain it properly and it goes." |
 | Doubt beaten | "Gone. Turns out you can just explain things." |
-| Notification | "Leave it. The group chat is not on the syllabus." |
+| Notification | The notification, then "Leave it." |
 | Fell asleep | "You slept. {n} minutes gone. I ticked the whole time." |
-| Second sleep | "Once more and you'll wake up at the exam." |
+| Second sleep | "Asleep again? Once more and you'll wake up at the exam." |
 | Red light | "Red means red. That's {n} minutes with the guard." |
 | Greens in a row | "{n} greens in a row! Go, go, go!" |
 | Dog | "You bumped into the dog. Every Doubt heard that." |
@@ -68,26 +72,28 @@ Each mood must differ by pose and eyebrows, not only by colour. With reduced mot
 | Meera joins | "Meera's here. Doubts don't like company. I do." |
 | Meera leaves | "She's off to revise. Just us again." |
 | Arjun's favour | "All green for 25 seconds. Don't stop to thank anyone." |
+| Nap | "You're up! There's a crease on your face." |
 | Chai | "Hot, sweet, necessary. Back to work." |
 | 9 AM | "Time. Whatever you know, you know." |
-| Result: felt far more ready than you were | "You felt {n}% ready. I did try to tick louder." |
+| Going in early | "Going in early? Bold. Whatever you know, you know." |
+| Result: felt far more ready than you were | "I did try to tick louder." |
 | Result: ready, and you knew it | "You knew it, and you knew you knew it. I can rest." |
 
 ## Where it appears
-- **In the game:** beside the message at the top, as the speaker. About 56 px on desktop and 40 px on phones. The fuse and belly clock always match the real clock.
-- **Title:** sitting on top of the "9 AM" title, looking down at the Start button.
-- **Loading:** pacing left and right while the level is written.
-- **Result:** large, next to the two bars, saying one of the result lines.
+- **In the game:** top left, under the clock, with its lines in a paper speech bubble. About 64 px on desktop and 44 px on phones. The fuse and belly clock always match the real clock.
+- **Title:** above the "9 AM" title, introducing itself.
+- **Loading:** giving tips while the level is written.
+- **Result:** large, under the headline, saying one of the result lines.
 - **Icon and thumbnail:** face, cap and spark only.
 
 It never covers the middle of the screen, never blocks a tap, and never appears over an exam question.
 
 ## Brief to paste into Codex
 
-> Read `docs/MASCOT.md` and build Tikku, the game's narrator. Create `src/components/tikku.tsx` exporting `Tikku({ mood, fuse, minutes, size })`. `mood` is one of the seven moods in the doc. `fuse` runs from 1 (start of the run) to 0 (9 AM). `minutes` is minutes past midnight and sets the belly clock's hands. `size` is in pixels.
+> Read `docs/MASCOT.md` and build Tikku, the game's narrator. Create `src/components/tikku.tsx` exporting `Tikku({ mood, fuse, minutes, size })`. `mood` is the `Mood` type from `src/game/tikku.ts`. `fuse` runs from 1 (start of the run) to 0 (9 AM). `minutes` is minutes past midnight and sets the belly clock's hands. `size` is in pixels.
 >
 > Draw it as one inline SVG with named groups (body, clock, eyes, brows, mouth, cap, fuse, spark, hands, feet, key, bells), so poses are CSS transforms on the same drawing and not seven separate drawings. Put the styles in `src/app/tikku.css`. Colours come from the tokens in `globals.css`. Respect `prefers-reduced-motion`. The SVG is `aria-hidden`, because the spoken line is already read out as text.
 >
 > Also create `src/app/tikku/page.tsx`, a plain test page showing all seven moods at 40, 56 and 200 px, each with a full, half and empty fuse, on the night background. Check that every mood is recognisable at 40 px.
 >
-> Do not edit `src/game/**`, `src/components/game.tsx`, `src/components/hud.tsx` or `docs/**`, add dependencies, or run git. Finish with `npx tsc --noEmit` and `npx eslint src/components src/app`.
+> Do not edit `src/game/**`, `src/components/game.tsx`, `src/components/hud.tsx`, `src/components/narrator.tsx`, `src/app/narrator.css` or `docs/**`, add dependencies, or run git. Finish with `npx tsc --noEmit` and `npx eslint src/components src/app`.

@@ -4,7 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import type { Mode, ResultProps } from "@/game/ui-types";
 import { STAKES } from "@/lib/score";
 import type { Outcome } from "@/lib/types";
+import { resultLine } from "@/game/tikku";
+import { EXAM_AT } from "@/game/world";
 import { Gauge, preventRepeatActivation, RevealDetails, signed, verdictLabels } from "./game-ui";
+import { Narrator } from "./narrator";
 
 const modeLabels: Record<Mode, string> = {
   night: "The Night Before",
@@ -82,6 +85,7 @@ export function ResultScreen({ mode, topic, result, best, isBest, onAgain, onHom
         <h1 id="result-heading" tabIndex={-1} data-focus>
           You felt {feltReady}% ready. You were {actuallyReady}%.
         </h1>
+        <Narrator size="large" {...resultLine(feltReady, actuallyReady)} fuse={0} minutes={EXAM_AT} />
       </header>
       <div className="card screen-sheet">
         <div className="readiness">

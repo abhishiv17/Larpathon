@@ -20,6 +20,7 @@ Move with WASD, the arrow keys, or by dragging. Press E, or tap the button, to a
 | **Doubts** | Walk through walls and drain your focus. Get close and press E to face one |
 | **Kabir** | Your confident friend. Sometimes right. Trust him or call his bluff |
 | **Chai, naps, the library** | Focus and time, traded against each other |
+| **Tikku** | Your narrator, a worried little bomb whose fuse is the time left. The meter lies; Tikku's face doesn't |
 | **Guards' lights** | Run a red and you're stopped. Catch greens in a row and you speed up |
 | **Rush hour** | Near the end everyone heads for the exam hall. Getting stuck in the crowd drains focus |
 | **Back doors** | Skip the corridor, if you can get past the dog |

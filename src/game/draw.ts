@@ -276,7 +276,10 @@ export function drawWorld(
   const s = tileSize(view);
   const camera = (at: number, size: number, limit: number) =>
     limit * s <= size ? (limit * s - size) / 2 : Math.max(0, Math.min(limit * s - size, at * s - size / 2));
-  const cx = camera(w.player.x, width, MAP_W), cy = camera(w.player.y, height, MAP_H);
+  const cx = camera(w.player.x, width, MAP_W);
+  // On phones the clock and Tikku fill the top, so the view may slide past the map's edge to keep you below them.
+  const covered = view.tile === undefined && width < 700 ? 205 : 0;
+  const cy = Math.min(camera(w.player.y, height, MAP_H), Math.max(-covered, w.player.y * s - height / 2));
   const sx = (x: number) => x * s - cx, sy = (y: number) => y * s - cy;
   const t = calmMotion ? 0 : w.time;
 
@@ -419,7 +422,9 @@ export function drawWorld(
     .sort((a, b) => near(a.g) - near(b.g))
     .slice(0, 2)
     .forEach(({ g, says }) => bubble(c, sx(g.x), sy(g.y), s, says!));
-  for (const g of REGULARS) if (near(g) < 3.2) bubble(c, sx(g.x), sy(g.y), s, g.line);
+  // One at a time, or neighbours talk over each other.
+  const closest = REGULARS.reduce((a, b) => (near(b) < near(a) ? b : a));
+  if (near(closest) < 3.2) bubble(c, sx(closest.x), sy(closest.y), s, closest.line);
 
   // Doubts are drawn over the dark: you always see them coming.
   for (const q of w.doubts) {

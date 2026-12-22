@@ -1,3 +1,4 @@
+import type { Mood } from "./tikku";
 import type { Outcome, PipelineStats, RoundRequest, Stage, Stake } from "@/lib/types";
 
 /** Props for every screen and panel. game.tsx owns all state; components only draw it. */
@@ -24,6 +25,8 @@ export type LoadingProps = {
   message: string;
   /** Exam only: the weak spots the professor has noticed. */
   concepts: string[];
+  /** Minutes past midnight, for Tikku's clock. */
+  minutes: number;
   error: string;
   onRetry: () => void;
   onBack: () => void;
@@ -40,7 +43,9 @@ export type HudProps = {
   score: number;
   /** What pressing E (or the on-screen button) does right now. */
   action: string | null;
-  toast: { id: number; text: string; tone: "good" | "bad" | "plain" } | null;
+  /** The narrator, and what it is saying right now. */
+  tikku: { mood: Mood; fuse: number; minutes: number };
+  toast: { id: number; text: string; mood: Mood } | null;
   muted: boolean;
   onAction: () => void;
   onMute: () => void;

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { PLACES, placeAt, type StationId } from "@/game/map";
 import { finish, liveScore } from "@/game/result";
 import { play as playSound } from "@/game/sound";
+import { fuseLeft, LINES, restingMood, type Line } from "@/game/tikku";
 import type { EncounterStep, HudProps, LoadingProps, Mode, RunResult } from "@/game/ui-types";
 import {
   askArjun, askMeera, changeFocus, clockText, createWorld, EXAM_AT, examPages, explainCost, explained, feelsReady,
@@ -35,7 +36,6 @@ type HudState = Omit<HudProps, "toast" | "muted" | "onAction" | "onMute" | "onPa
 
 const STORE = "nine-am:v1";
 const EMPTY: Saved = { best: { night: null, hour: null, daily: null }, notes: "", muted: false };
-const PINGS = ["41 unread in “EXAM TMRW”", "Someone sent a 9-minute voice note", "“guys is chapter 4 in syllabus??”", "A reel. Then six more reels"];
 
 function parseSaved(raw: string | null): Saved {
   try {
@@ -90,7 +90,7 @@ export function Game({ topics, daily, initialMode }: {
 
   useEffect(() => {
     if (!toast) return;
-    const timer = setTimeout(() => setToast(null), 3200);
+    const timer = setTimeout(() => setToast(null), 4200);
     return () => clearTimeout(timer);
   }, [toast]);
   useEffect(() => () => abort.current?.abort(), []);
@@ -106,8 +106,9 @@ export function Game({ topics, daily, initialMode }: {
 
   const sound = (name: Parameters<typeof playSound>[0]) => playSound(name, saved.muted);
 
-  function say(text: string, tone: "good" | "bad" | "plain") {
-    setToast({ id: ++toastId.current, text, tone });
+  /** Tikku says it. */
+  function say({ text, mood }: Line) {
+    setToast({ id: ++toastId.current, text, mood });
   }
 
   /** One request at a time; the panel shows the error and the player can retry. */
@@ -169,7 +170,7 @@ export function Game({ topics, daily, initialMode }: {
     openPanel(null);
     setHud(readHud(world, round, []));
     setScreen("world");
-    say("Find your pages. The exam is at 9.", "plain");
+    say(LINES.start);
   }
 
   function home() {
@@ -191,6 +192,7 @@ export function Game({ topics, daily, initialMode }: {
       place: PLACES[placeAt(w.player.x, w.player.y)].name,
       score: liveScore(w, done),
       action: actionLabel(w, round),
+      tikku: { mood: restingMood(w), fuse: fuseLeft(w), minutes: w.minutes },
     };
   }
 
@@ -226,32 +228,31 @@ export function Game({ topics, daily, initialMode }: {
     if (events.includes("exam")) return void beginExam();
     if (events.includes("asleep")) {
       sound("wrong");
-      const lost = `You fell asleep. ${run.world.rules.cost.asleep} minutes gone.`;
-      say(run.world.sleeps === SLEEPS_ALLOWED - 1 ? `${lost} Once more and you’ll sleep until the exam.` : lost, "bad");
+      say(run.world.sleeps === SLEEPS_ALLOWED - 1 ? LINES.asleepAgain : LINES.asleep(run.world.rules.cost.asleep));
     } else if (events.includes("touched")) {
       sound("touched");
-      say("A Doubt got to you. Face it with E.", "bad");
+      say(LINES.touched);
     } else if (events.includes("rush")) {
       sound("bell");
-      say("Rush hour. Everyone is heading for the exam hall.", "bad");
+      say(LINES.rush);
     } else if (events.includes("alone")) {
-      say("Meera heads off to revise. You’re on your own again.", "plain");
+      say(LINES.alone);
     } else if (events.includes("stopped")) {
       sound("stopped");
-      say(`Red light. The guard stops you for ${run.world.rules.cost.stopped} minutes.`, "bad");
+      say(LINES.stopped(run.world.rules.cost.stopped));
     } else if (events.includes("barked")) {
       sound("barked");
-      say("You bumped into a dog. Every Doubt heard the barking.", "bad");
+      say(LINES.barked);
     } else if (events.includes("green")) {
       sound("green");
-      say(`${run.world.wave} greens in a row. You speed up.`, "good");
+      say(LINES.green(run.world.wave));
     } else if (events.includes("jammed")) {
       if (performance.now() - jamSaid.current < 9000) return;
       jamSaid.current = performance.now();
-      say("Stuck in the crowd. Your focus is draining.", "bad");
+      say(LINES.jammed);
     } else if (events.includes("ping")) {
       sound("ping");
-      say(PINGS[Math.floor(Math.random() * PINGS.length)], "bad");
+      say(LINES.ping(Math.random()));
     }
   }
 
@@ -353,7 +354,9 @@ export function Game({ topics, daily, initialMode }: {
   function onContinue() {
     if (!encounter || !run) return;
     if (!inExam) {
-      if (encounter.step.kind === "skimmed") say("You feel great about it. Something starts following you.", "plain");
+      const { step, source, page } = encounter;
+      if (step.kind === "skimmed") say(LINES.skimmed);
+      if (step.kind === "verdict") say(run.world.pages[page].state !== "learned" ? LINES.haunted : source === "doubt" ? LINES.beaten : LINES.learned);
       closePanel();
       return;
     }
@@ -403,7 +406,7 @@ export function Game({ topics, daily, initialMode }: {
         spend(world, world.rules.cost.kabir);
         openPanel({ kind: "kabir", page: index, claim, result: null });
       } catch (err) {
-        say(errorMessage(err), "bad");
+        say({ text: errorMessage(err), mood: "worried" });
       }
     });
   }
@@ -432,7 +435,7 @@ export function Game({ topics, daily, initialMode }: {
           label: "Walk together",
           detail: `Doubts keep their distance for 25 seconds. Costs ${cost.friend} minutes`,
           disabled: false,
-          onClick: () => { askMeera(world); closePanel(); say("Meera comes along. Doubts don’t like company.", "good"); },
+          onClick: () => { askMeera(world); closePanel(); say(LINES.meera); },
         }],
       };
     if (station === "arjun")
@@ -443,7 +446,7 @@ export function Game({ topics, daily, initialMode }: {
           label: "Ask him to call",
           detail: `Every light stays green for 25 seconds. Costs ${cost.friend} minutes`,
           disabled: false,
-          onClick: () => { askArjun(world); closePanel(); say("Every light is green. Go!", "good"); },
+          onClick: () => { askArjun(world); closePanel(); say(LINES.arjun); },
         }],
       };
     if (station === "bed")
@@ -454,7 +457,7 @@ export function Game({ topics, daily, initialMode }: {
           label: "Nap",
           detail: `Focus +45, costs ${cost.nap} minutes`,
           disabled: false,
-          onClick: () => { spend(world, cost.nap); changeFocus(world, 45); closePanel(); say("You wake up with a crease on your face.", "good"); },
+          onClick: () => { spend(world, cost.nap); changeFocus(world, 45); closePanel(); say(LINES.nap); },
         }],
       };
     if (station === "chai")
@@ -465,7 +468,7 @@ export function Game({ topics, daily, initialMode }: {
           label: "Drink chai",
           detail: `Focus +30, costs ${cost.chai} minutes`,
           disabled: world.chaiLeft === 0,
-          onClick: () => { world.chaiLeft--; spend(world, cost.chai); changeFocus(world, 30); closePanel(); say("Hot, sweet, necessary.", "good"); },
+          onClick: () => { world.chaiLeft--; spend(world, cost.chai); changeFocus(world, 30); closePanel(); say(LINES.chai); },
         }],
       };
     return {
@@ -485,13 +488,13 @@ export function Game({ topics, daily, initialMode }: {
     );
   if (screen === "loading")
     return (
-      <LoadingScreen scene="campus" concepts={[]} {...loading} onBack={home}
+      <LoadingScreen scene="campus" concepts={[]} minutes={request?.mode === "hour" ? 480 : -60} {...loading} onBack={home}
         onRetry={() => request && start(request.mode, request.request)} />
     );
   if (!run) return null;
   if (screen === "exam" && !exam)
     return (
-      <LoadingScreen scene="exam" concepts={examPages(run.world).map((p) => run.round.questions[p].concept)} {...loading}
+      <LoadingScreen scene="exam" concepts={examPages(run.world).map((p) => run.round.questions[p].concept)} minutes={run.world.minutes} {...loading}
         onRetry={beginExam} onBack={home} />
     );
   if (screen === "result" && result)

@@ -2,6 +2,7 @@
 
 import type { HudProps } from "@/game/ui-types";
 import { Gauge, preventRepeatActivation } from "./game-ui";
+import { Narrator } from "./narrator";
 
 const pageLabels = {
   missing: "Missing",
@@ -10,7 +11,7 @@ const pageLabels = {
   doubt: "Doubt",
 } satisfies Record<HudProps["pages"][number]["state"], string>;
 
-export function Hud({ clock, late, focus, feelsReady, pages, place, score, action, toast, muted, onAction, onMute, onPause }: HudProps) {
+export function Hud({ clock, late, focus, feelsReady, pages, place, score, action, tikku, toast, muted, onAction, onMute, onPause }: HudProps) {
   return (
     <div className="hud" onKeyDown={preventRepeatActivation}>
       <div className="hud-top">
@@ -43,9 +44,7 @@ export function Hud({ clock, late, focus, feelsReady, pages, place, score, actio
           </li>
         ))}
       </ul>
-      <div className="hud-toast" role="status" aria-live="polite" aria-atomic="true">
-        {toast && <p key={toast.id} data-tone={toast.tone}>{toast.text}</p>}
-      </div>
+      <Narrator size="small" live fuse={tikku.fuse} minutes={tikku.minutes} mood={toast?.mood ?? tikku.mood} text={toast?.text} lineKey={toast?.id} />
       {action && (
         <button className="button primary hud-action" type="button" onClick={onAction} aria-keyshortcuts="E">
           {action} <kbd aria-hidden="true">E</kbd>

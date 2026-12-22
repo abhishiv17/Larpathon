@@ -15,6 +15,7 @@
 | Stakes | Overconfidence | Say how sure you really are. "Certain" gets cross-examined |
 | Kabir | The friend who explains everything confidently, right or wrong | Trust him or call his bluff |
 | Meera and Arjun | You try to do it all alone | Spend minutes on help: Meera walks with you and Doubts keep back; Arjun gets every light held green |
+| Tikku, the narrator | Nobody tells you the feeling is wrong | Its fuse is the time left, and it looks suspicious when "Feels ready" runs ahead of what you have proved |
 | The professor | Exams find your weakest spot | Fix weak spots before 9 AM |
 
 **Places.** Your room (nap), Kabir's room (bluffing game), Canteen (chai), Library (explaining is quicker, Doubts are slower), Computer lab, Courtyard (dark, Doubts are faster), Exam hall (go in early if you dare).

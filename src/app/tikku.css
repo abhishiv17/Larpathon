@@ -1,0 +1,130 @@
+.tikku {
+  display: block;
+  flex: none;
+  pointer-events: none;
+  stroke: var(--ink);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tikku-motion, .tikku-pose { transform-origin: 60px 87px; }
+.tikku-body { fill: #3a322d; stroke: var(--cream); stroke-width: 3; }
+.tikku-shadow { fill: var(--ink); stroke: none; }
+.tikku-feet, .tikku-hands, .tikku-open-eyes, .tikku-clock { fill: var(--cream); }
+.tikku-cap { fill: #68584a; stroke: var(--cream); }
+.tikku-key, .tikku-bells { fill: var(--orange); }
+.tikku-key { stroke: var(--cream); stroke-width: 2; }
+.tikku-bells { stroke: var(--cream); }
+.tikku-bell-stem { fill: none; stroke-width: 3; }
+.tikku-fuse { fill: none; stroke-width: 6; }
+.tikku .tikku-fuse-rope { stroke: var(--cream); stroke-width: 3; }
+.tikku-star, .tikku-ember { fill: var(--orange); stroke: var(--cream); stroke-width: 1.5; }
+.tikku-star-center { fill: var(--cream); stroke: none; }
+.tikku-spark { transform-origin: 0 0; }
+.tikku-clock-wedge { fill: var(--orange); stroke: none; }
+.tikku-clock-marks { fill: none; stroke-width: 1.8; }
+.tikku-hour-hand, .tikku-minute-hand { fill: none; }
+.tikku-hour-hand { stroke-width: 3.2; }
+.tikku-minute-hand { stroke-width: 1.9; }
+.tikku-clock-pin, .tikku-pupil { fill: var(--ink); stroke: none; }
+.tikku-brows { fill: none; stroke: var(--cream); stroke-width: 3.4; }
+.tikku-proud-eyes, .tikku-sleepy-eyes { fill: none; stroke: var(--cream); stroke-width: 3; }
+.tikku-mouth { fill: var(--ink); stroke: var(--cream); stroke-width: 1.7; }
+
+.tikku-key, .tikku-bells, .tikku-ember, .tikku-mouth,
+.tikku-proud-eyes, .tikku-sleepy-eyes { display: none; }
+.tikku :is(.tikku-brows, .tikku-open-eyes, .tikku-feet, .tikku-hands) > *,
+.tikku .tikku-pupil { transform-box: fill-box; transform-origin: center; }
+
+.tikku[data-mood="suspicious"] .tikku-pose { transform: rotate(8deg); }
+.tikku[data-mood="suspicious"] .tikku-brows .tikku-left { transform: translateY(-3px) rotate(-17deg); }
+.tikku[data-mood="suspicious"] .tikku-brows .tikku-right { transform: translateY(2px) rotate(10deg); }
+.tikku[data-mood="suspicious"] .tikku-open-eyes .tikku-left { transform: scaleY(.75); }
+.tikku[data-mood="suspicious"] .tikku-open-eyes .tikku-right { transform: scaleY(.45); }
+.tikku[data-mood="suspicious"] .tikku-hands .tikku-right { transform: translate(-6px, -13px) rotate(25deg); }
+
+.tikku[data-mood="worried"] .tikku-brows .tikku-left { transform: translateY(-2px) rotate(-22deg); }
+.tikku[data-mood="worried"] .tikku-brows .tikku-right { transform: translateY(-2px) rotate(22deg); }
+.tikku[data-mood="worried"] .tikku-hands .tikku-left { transform: translate(14px, -15px) rotate(-23deg); }
+.tikku[data-mood="worried"] .tikku-hands .tikku-right { transform: translate(-14px, -15px) rotate(23deg); }
+
+.tikku[data-mood="proud"] .tikku-pose { transform: translateY(-2px) rotate(-4deg); }
+.tikku[data-mood="proud"] .tikku-proud-eyes { display: inline; }
+.tikku[data-mood="proud"] .tikku-open-eyes { display: none; }
+.tikku[data-mood="proud"] .tikku-brows .tikku-left { transform: translateY(-3px) rotate(10deg); }
+.tikku[data-mood="proud"] .tikku-brows .tikku-right { transform: translateY(-3px) rotate(-10deg); }
+.tikku[data-mood="proud"] .tikku-hands .tikku-left { transform: translateY(-23px) rotate(-24deg); }
+.tikku[data-mood="proud"] .tikku-hands .tikku-right { transform: translateY(-23px) rotate(24deg); }
+.tikku[data-mood="proud"] .tikku-star { fill: var(--lime); }
+
+.tikku[data-mood="frantic"] .tikku-pose { transform: rotate(9deg); }
+.tikku[data-mood="frantic"] .tikku-brows .tikku-left { transform: translateY(-2px) rotate(24deg); }
+.tikku[data-mood="frantic"] .tikku-brows .tikku-right { transform: translateY(-2px) rotate(-24deg); }
+.tikku[data-mood="frantic"] .tikku-pupil { transform: scale(.65); }
+.tikku[data-mood="frantic"] .tikku-hands .tikku-left { transform: translate(3px, 6px) rotate(-55deg); }
+.tikku[data-mood="frantic"] .tikku-hands .tikku-right { transform: translate(-8px, -15px) rotate(50deg); }
+.tikku[data-mood="frantic"] .tikku-feet .tikku-left { transform: translate(-4px, -5px) rotate(28deg); }
+.tikku[data-mood="frantic"] .tikku-feet .tikku-right { transform: translate(5px, 0) rotate(-18deg); }
+
+.tikku[data-mood="asleep"] .tikku-pose { transform: translate(-3px, 4px) rotate(-14deg) scaleY(.87); }
+.tikku[data-mood="asleep"] :is(.tikku-key, .tikku-sleepy-eyes, .tikku-ember) { display: inline; }
+.tikku[data-mood="asleep"] :is(.tikku-open-eyes, .tikku-star, .tikku-star-center) { display: none; }
+.tikku[data-mood="asleep"] .tikku-key { transform: rotate(47deg); transform-origin: 90px 53px; }
+.tikku[data-mood="asleep"] .tikku-brows .tikku-left { transform: translateY(2px) rotate(-8deg); }
+.tikku[data-mood="asleep"] .tikku-brows .tikku-right { transform: translateY(2px) rotate(8deg); }
+.tikku[data-mood="asleep"] .tikku-hands .tikku-left { transform: translate(9px, 13px) rotate(-20deg); }
+.tikku[data-mood="asleep"] .tikku-hands .tikku-right { transform: translate(-5px, 9px) rotate(20deg); }
+
+.tikku[data-mood="ringing"] .tikku-pose { transform: rotate(-5deg); }
+.tikku[data-mood="ringing"] :is(.tikku-bells, .tikku-mouth) { display: inline; }
+.tikku[data-mood="ringing"] .tikku-brows .tikku-left { transform: translateY(-4px) rotate(-14deg); }
+.tikku[data-mood="ringing"] .tikku-brows .tikku-right { transform: translateY(-4px) rotate(14deg); }
+.tikku[data-mood="ringing"] .tikku-hands .tikku-left { transform: translate(0, -10px) rotate(-35deg); }
+.tikku[data-mood="ringing"] .tikku-hands .tikku-right { transform: translate(0, -10px) rotate(35deg); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .tikku[data-mood="calm"] .tikku-motion { animation: tikku-sway 1s ease-in-out infinite alternate; }
+  .tikku[data-mood="worried"] .tikku-spark { animation: tikku-flicker .7s ease-in-out infinite alternate; }
+  .tikku[data-mood="proud"] .tikku-motion { animation: tikku-hop .5s ease-out 2; }
+  .tikku[data-mood="frantic"] .tikku-motion { animation: tikku-shiver .3s ease-in-out infinite; }
+  .tikku[data-mood="frantic"] .tikku-feet .tikku-left { animation: tikku-run .3s ease-in-out infinite alternate; }
+  .tikku[data-mood="frantic"] .tikku-feet .tikku-right { animation: tikku-run .3s ease-in-out infinite alternate-reverse; }
+  .tikku[data-mood="ringing"] .tikku-motion { animation: tikku-ring .22s ease-in-out 8; }
+}
+
+@keyframes tikku-sway {
+  from { transform: rotate(-2deg); }
+  to { transform: rotate(2deg); }
+}
+@keyframes tikku-flicker {
+  from { transform: scale(.82); }
+  to { transform: scale(1.08); }
+}
+@keyframes tikku-hop { 45% { transform: translateY(-4px); } }
+@keyframes tikku-shiver { 25% { transform: translateX(-1px); } 75% { transform: translateX(1px); } }
+@keyframes tikku-run { to { translate: 0 -6px; } }
+@keyframes tikku-ring { 25% { transform: rotate(-4deg); } 75% { transform: rotate(4deg); } }
+
+.tikku-preview { display: grid; gap: 1.5rem; }
+.tikku-preview section { display: grid; gap: .7rem; }
+.tikku-preview h2 { text-transform: capitalize; }
+.tikku-preview-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: .65rem;
+}
+.tikku-preview-sample {
+  display: grid;
+  justify-items: center;
+  gap: .6rem;
+  margin: 0;
+  padding: .65rem;
+  border: 1px solid #66584a;
+  border-radius: var(--radius);
+}
+.tikku-preview-sample figcaption { font-size: .82rem; }
+.tikku-preview-large, .tikku-preview-small { display: grid; justify-items: center; gap: .3rem; }
+.tikku-preview-small { display: flex; align-items: end; gap: 1.3rem; }
+.tikku-preview-small > div { display: grid; justify-items: center; gap: .3rem; }
+.tikku-preview-sample small { font-size: .7rem; }

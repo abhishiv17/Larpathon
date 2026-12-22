@@ -1,0 +1,52 @@
+/* Tikku and its speech bubble. The drawing itself has its own styles. */
+.narrator { --figure: 4rem; display: flex; align-items: center; gap: .7rem; min-width: 0; }
+.narrator[data-size="large"] { --figure: 6.5rem; }
+.narrator-figure { flex: 0 0 var(--figure); width: var(--figure); height: var(--figure); }
+.narrator-figure > svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.narrator-voice { min-width: 0; }
+.narrator-voice p {
+  position: relative;
+  width: fit-content;
+  max-width: 21rem;
+  padding: .5rem .75rem;
+  border: var(--line);
+  border-radius: 10px;
+  background: var(--paper);
+  box-shadow: var(--shadow);
+  color: var(--ink);
+  font-size: .95rem;
+  font-weight: 600;
+  line-height: 1.3;
+  text-wrap: balance;
+  transform-origin: 0 50%;
+  animation: narrator-pop .16s ease-out;
+}
+.narrator[data-size="large"] .narrator-voice p { font-size: 1.1rem; }
+/* The bubble's tail points at whoever is talking. */
+.narrator-voice p::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: -.42rem;
+  width: .65rem;
+  height: .65rem;
+  border: solid var(--ink);
+  border-width: 0 0 1.5px 1.5px;
+  background: var(--paper);
+  transform: translateY(-50%) rotate(45deg);
+}
+.hud > .narrator { margin-top: .5rem; }
+.title-intro > .narrator { margin-bottom: 1rem; }
+.loading-say { border-top: var(--line); padding-top: .75rem; }
+
+@keyframes narrator-pop { from { transform: scale(.85); } }
+
+@media (max-width: 600px) {
+  .narrator { --figure: 2.75rem; gap: .55rem; }
+  .narrator[data-size="large"] { --figure: 4.5rem; }
+  .narrator-voice p { padding: .35rem .6rem; font-size: .85rem; }
+  .narrator[data-size="large"] .narrator-voice p { font-size: 1rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .narrator-voice p { animation: none; }
+}
