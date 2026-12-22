@@ -7,6 +7,8 @@ The night before an exam I reread my notes, feel ready, and go blank in the hall
 - **Play:** https://larpathon-rho.vercel.app (the homepage explains the game; `/play` goes straight in)
 - **Video:** _link coming_
 
+![Rush hour in the corridor: a crowd waits at a guard's light](docs/media/4-rush-hour.png)
+
 Made for Larpathon, 22 December 2026. Problem statement: *Turn Your Real Problem Into a Playable Game.*
 
 ## How to play

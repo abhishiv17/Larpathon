@@ -56,6 +56,8 @@ All four elements in the brief's example are in the game, adapted to our problem
 
 ## 5. Devpost text
 
+The full form, story and image order are in `docs/DEVPOST.md`.
+
 **Elevator pitch (under 200 characters):** A night-before-the-exam game where skimming your notes feels great, until everything you only think you know starts hunting you.
 
 **Two sentences:** The night before an exam I reread my notes, feel ready, and then go blank in the hall, because recognising something is not the same as knowing it. 9 AM turns that into a game: skimming fills a "Feels ready" meter that lies and spawns Doubts that hunt you, and the only way to beat them is what works in real life, explaining each idea in your own words before the exam.
