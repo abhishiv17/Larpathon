@@ -1,4 +1,4 @@
-import type { Outcome, Stake, Verdict } from "./types";
+import type { Outcome, Stake, Verdict } from "./types.ts";
 
 /**
  * Honest staking is the best strategy. "Fairly sure" beats "guessing" once you

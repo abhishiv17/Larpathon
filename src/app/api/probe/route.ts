@@ -1,0 +1,18 @@
+import { z } from "zod";
+import { gradeProbe } from "@/lib/server/grade";
+import { answerField, errorResponse, limit, readBody, sealedField } from "@/lib/server/http";
+import { unseal } from "@/lib/server/seal";
+
+export const maxDuration = 60;
+
+const Body = z.object({ sealed: sealedField, answer: answerField });
+
+export async function POST(req: Request) {
+  try {
+    limit(req, "answer", 90);
+    const { sealed, answer } = await readBody(req, Body);
+    return Response.json(await gradeProbe(unseal(sealed, "probe"), answer, req.signal));
+  } catch (err) {
+    return errorResponse(err);
+  }
+}
