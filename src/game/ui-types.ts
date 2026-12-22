@@ -74,6 +74,8 @@ export type EncounterProps = {
 
 export type KabirProps = {
   concept: string;
+  /** What Kabir is answering. Without it, his claim cannot be judged fairly. */
+  prompt: string;
   claim: string;
   result: { correct: boolean; wasBluff: boolean; truth: string; consequence: string } | null;
   busy: boolean;

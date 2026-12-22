@@ -465,7 +465,7 @@ export function Game({ topics, daily }: {
           onLeave={canLeave ? closePanel : null} />
       )}
       {panel?.kind === "kabir" && (
-        <KabirPanel concept={run.round.questions[panel.page].concept} claim={panel.claim.claim} result={panel.result}
+        <KabirPanel concept={run.round.questions[panel.page].concept} prompt={run.round.questions[panel.page].prompt} claim={panel.claim.claim} result={panel.result}
           busy={busy} error={error} onTrust={() => judge(true)} onBluff={() => judge(false)} onLeave={closePanel} />
       )}
       {panel?.kind === "place" && <PlacePanel {...placeProps(panel.station, run)} onLeave={closePanel} />}

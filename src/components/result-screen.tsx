@@ -80,7 +80,7 @@ export function ResultScreen({ mode, topic, result, best, isBest, onAgain, onHom
       <header className="result-heading">
         <p className="eyebrow mono">{modeLabels[mode]} · {topic}</p>
         <h1 id="result-heading" tabIndex={-1} data-focus>
-          You felt {feltReady}% ready. {feltReady > actuallyReady ? "You were" : "You really were"} {actuallyReady}%.
+          You felt {feltReady}% ready. You were {actuallyReady}%.
         </h1>
       </header>
       <div className="card screen-sheet">

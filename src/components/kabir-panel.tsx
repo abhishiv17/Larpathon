@@ -3,10 +3,11 @@
 import type { KabirProps } from "@/game/ui-types";
 import { ErrorNotice, Panel } from "./game-ui";
 
-export function KabirPanel({ concept, claim, result, busy, error, onTrust, onBluff, onLeave }: KabirProps) {
+export function KabirPanel({ concept, prompt, claim, result, busy, error, onTrust, onBluff, onLeave }: KabirProps) {
   return (
     <Panel title="Kabir" focusStep={result ? "result" : "claim"} onDismiss={onLeave}>
       <p className="eyebrow mono panel-kicker">{concept}</p>
+      <p className="question">{prompt}</p>
       <p>Kabir sounds completely sure. He always does.</p>
       <blockquote className="kabir-claim">“{claim}”</blockquote>
       {result ? (
