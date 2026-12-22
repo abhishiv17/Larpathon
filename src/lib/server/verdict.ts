@@ -8,6 +8,12 @@ export function decideVerdict(met: boolean[], contradicts: boolean): Verdict {
   return hits === met.length ? "right" : "partial";
 }
 
+/** The second marker can only help: a mark both agree is wrong stays wrong. */
+export function kinder(a: Verdict, b: Verdict): Verdict {
+  const rank = { wrong: 0, partial: 1, right: 2 };
+  return rank[b] > rank[a] ? b : a;
+}
+
 /** Holding up under questioning earns the full answer; cracking costs one step. */
 export function afterProbe(first: "right" | "partial", held: boolean): Verdict {
   if (held) return "right";

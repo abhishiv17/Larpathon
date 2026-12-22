@@ -48,7 +48,7 @@ The "Feels ready" meter lies. Skimming, bluffing and learning all fill it equall
 
 1. **Builds the level** from your notes: questions, key points, a supporting quote, and a believable wrong answer for Kabir.
 2. **Checks itself.** Code throws out any question whose quote isn't really in the notes. A second AI call answers each question without seeing the key; a third compares the two and confirms Kabir's bluff is false. Disagreements are dropped.
-3. **Marks your explanation** point by point, in any wording. Code, not the AI, turns that into a verdict and a score.
+3. **Marks your explanation** point by point, in any wording. Code, not the AI, turns that into a verdict and a score. Before anything is marked wrong, a second AI checks it.
 4. **Cross-examines you** with a follow-up aimed at the weakest part of what you wrote.
 5. **Writes the exam** at 9 AM: fresh questions on your weakest pages.
 
