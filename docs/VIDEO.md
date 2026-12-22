@@ -1,31 +1,32 @@
 # The 90-second video
 
-**Rules:** 90 seconds at most, public on YouTube or Vimeo, real gameplay in real time. Show the real problem, then how the mechanics tackle it.
+**Rules:** 90 seconds at most, public on YouTube or Vimeo. Show the real problem, then how the mechanics tackle it, with the product working in real time.
 
-## Before you record
-1. Open https://larpathon-rho.vercel.app/play in a clean browser window, full screen (F11), sound on.
-2. Record the screen **and the computer's sound**: the ticking and the bell do a lot. OBS works; the Windows Snipping Tool can record video too.
-3. Play **Last Hour** with **Photosynthesis**. Play one practice round first.
-4. Record two or three full rounds without stopping. Cut the best bits together afterwards, and record your voice separately.
+Tikku, the ticking bomb from the game, tells the story as the game's maker. Its fuse burns down across the whole film.
 
 ## Script
 
-| Time | On screen | Say |
+| Time | On screen | Tikku says |
 |---|---|---|
-| 0-10s | You at your desk with notes, or the title screen | "The night before an exam, I reread my notes. I feel ready. Then I sit down, and my mind goes blank." |
-| 10-17s | Press Start. Show the checks ticking off, and cut the wait | "So I made it a game. AI turns my notes into a level, then checks its own questions." |
-| 17-30s | Walk to a page and **skim** it. The meter jumps, a Doubt appears | "Skimming is quick, and it feels great. But that meter is lying. What I only think I know starts hunting me." |
-| 30-47s | Face the Doubt. Type a short real answer, press **Certain**, get cross-examined | "The only way to beat it is to explain it in my own words. Say I'm certain, and the AI cross-examines me." |
-| 47-57s | **Rapid fire** with Meera: one right, one wrong | "Meera tests me: true or bluff, before the fuse runs out." |
-| 57-70s | The bell, rush hour, two or three green lights in a row | "Then the bell rings and everyone runs. Time the lights, or take a back door and dodge the dog." |
-| 70-83s | Exam, then the result. **Hold on the two bars for three seconds** | "At nine, the exam asks what I know least. I felt a hundred percent ready. I wasn't." |
-| 83-90s | Title screen with the link | "Feeling ready isn't being ready. This is 9 AM." |
+| 1-7s | Tikku wakes up in the dark, then three pages stamped "Read" | "It's eight AM. Your exam is at nine. You've read your notes three times. You feel ready." |
+| 8-18s | Tikku introduces itself. The notes fade to a blank page, then the title | "Hi! I'm Tikku. I'm a bomb. And I built a game about that feeling. Because rereading makes notes feel familiar. That's not the same as knowing them. You find out in the exam hall." |
+| 20-27s | Start, then the live checks: draft, quote check, blind test | "So give me your notes! AI writes the questions. Each one has to quote your notes. Then a second AI sits the test, before you do." |
+| 27-31s | **The Clock**: the campus at 8:00 | "See the clock? That's my fuse. One hour. Burning." |
+| 31-39s | **Shortcuts**: skim a page, and a Doubt appears | "Find a page, and skim it. Two minutes! Feels amazing! But every shortcut leaves a Doubt. And it follows you." |
+| 39-44s | **Patience Bar**: the Doubt catches the player and focus drops | "It eats your focus. That's your patience. Run out, and you fall asleep." |
+| 44-51s | A typed answer is marked right. A "certain" one gets cross-examined | "Only one thing beats doubt. Explain it, in your own words. Say you're certain, and the AI says: prove it." |
+| 51-55s | Rapid fire with Meera | "Rapid fire! True, or bluff? Quick, quick, quick!" |
+| 55-65s | **Signal Timing**: the bell, the crowd, a red light, then two greens in a row | "Eight thirty. The bell. Rush hour! Everyone's late! Everyone's pushing! Jump a red light, lose two minutes! But time the greens, and you fly!" |
+| 66-69s | **Shortcuts**: the back doors and the dog | "Or sneak through the back doors. Mind the dog." |
+| 69-73s | The professor writes the paper, then a blank answer | "Nine o'clock. And the paper goes straight for what you skimmed." |
+| 74-78s | The real result screen | "You felt one hundred percent ready. You were zero." |
+| 79-87s | Tikku, then the title and the link | "Better to go blank in here, than in there. Real AI! Built today! Live right now. Nine AM. Tick. Tock." |
 
-## Getting the shots
-- **Rapid fire** needs two pages found. Meera stands in the library.
-- **Rush hour** starts at 8:30 on the game clock.
-- **The ending** hits hardest when you skim most pages, so "Feels ready" is high and the exam goes badly. Say only what your own result shows.
-- **Two people?** One plays while the other reads the script.
+## How it was made
+- **Footage:** the real game, recorded at normal speed by a script that plays it. Waits are cut. To save filming time, the game clock was moved on to about 8:30 for rush hour and the back doors, the player was put by the pages and the exam hall for the exam, and Doubts were moved aside for rapid fire and the exam. The AI wrote the level once and every scene reuses it. The marking and the exam were live.
+- **Voice:** computer-generated.
+- **Music:** made for this film from ticks, heartbeats and a bell. The jokes are the game's own sounds.
+- **Edit:** Remotion and ffmpeg, with Claude.
 
 ## After
 Upload to YouTube as **Public**, not Unlisted or Private. Open the link in a private window to check it, then paste it into "Video demo link" on Devpost's Project details page.
