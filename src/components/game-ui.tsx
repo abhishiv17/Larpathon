@@ -3,6 +3,7 @@
 import { useId, useLayoutEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
 import type { Outcome } from "@/lib/types";
 import { MAX_ANSWER } from "./game-data";
+import { SpeakButton } from "./speak-button";
 
 export function signed(points: number) {
   return points > 0 ? `+${points}` : points < 0 ? `−${Math.abs(points)}` : "0";
@@ -101,6 +102,7 @@ export function AnswerField({ label, value, busy, onChange }: {
       <textarea id={id} value={value} maxLength={MAX_ANSWER} readOnly={busy} data-panel-focus
         aria-describedby={`${id}-length`} onChange={(event) => onChange(event.target.value)} />
       <p className="field-meta mono" id={`${id}-length`}>{value.length.toLocaleString("en-US")} / {MAX_ANSWER.toLocaleString("en-US")}</p>
+      <SpeakButton value={value} max={MAX_ANSWER} busy={busy} onChange={onChange} />
     </div>
   );
 }

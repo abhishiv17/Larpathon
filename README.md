@@ -60,7 +60,7 @@ The [homepage](https://larpathon-rho.vercel.app/#how) has a practice room and th
 | Your night | |
 |---|---|
 | **Skim** a page | Quick. "Feels ready" goes up. So does the number of things following you |
-| **Explain** a page | In your own words. Say how sure you are; "certain" gets you cross-examined |
+| **Explain** a page | In your own words, typed or **spoken**. Say how sure you are; "certain" gets you cross-examined |
 | **Focus** | Your health bar. Run out and you fall asleep. Three times, and you sleep until the exam |
 | **Chai, naps, the library** | Focus and time, traded against each other |
 | **On a roll** | Find a page, get one right or catch Kabir out within 20 seconds of the last, and each pays more. The timer stops while you read and write |
@@ -200,6 +200,7 @@ docs             design notes, AI results and pictures
 
 ## Known limits
 
+- **Say it** uses the browser's own speech recognition, so the button only shows in browsers that have it. Some browsers, Chrome included, send the audio to their own service to turn it into text. We never receive or store it.
 - AI marking can be wrong. It judges by your notes, so if they have a mistake, so does the game.
 - A "certain" follow-up can ask about something your notes don't cover.
 - Building a level usually takes 5 to 20 seconds.

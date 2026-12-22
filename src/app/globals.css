@@ -340,6 +340,11 @@ kbd {
 .question { font-size: 1.13rem; font-weight: 700; }
 .answer-field { display: grid; gap: .3rem; }
 .answer-field label { font-weight: 800; }
+.speak { display: flex; align-items: center; flex-wrap: wrap; gap: .3rem .7rem; }
+.speak-button { display: inline-flex; align-items: center; gap: .4rem; }
+.speak-button svg { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+.speak-button[aria-pressed="true"] { background: var(--orange); }
+.speak-button[aria-pressed="true"] svg { fill: currentColor; }
 .stake-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
 .stake { display: grid; justify-content: stretch; gap: .2rem; padding: .5rem; text-align: left; }
 .stake small { font-size: .72rem; }
