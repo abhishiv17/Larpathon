@@ -25,15 +25,21 @@ const resting = new Map<string, number>();
 export const tally: Record<string, { answered: number; failed: number }> = {};
 
 function restSeconds(err: unknown): number {
+  // Too slow to answer: do not make the next player wait for it as well.
+  if (err instanceof Error && err.name === "TimeoutError") return 60;
   if (!(err instanceof ModelError)) return 0;
   if (err.status === 429) return Math.min(3600, err.retryAfter ?? 30);
   if ([401, 403, 404].includes(err.status)) return 600; // A bad key or model name will not fix itself.
-  return err.status >= 500 ? 15 : 0;
+  return err.status >= 500 ? 6 : 0; // Overloaded. Usually clears in seconds.
 }
 
 type Options = { stop?: (err: unknown) => boolean; now?: () => number; sleep?: (ms: number) => Promise<unknown> };
 
-/** Per-minute limits clear within seconds, so a short wait beats an error. */
+const badKey = (err: unknown) => err instanceof ModelError && [401, 403].includes(err.status);
+/** Which failure to report: busy says the most, and a bad key matters only if nothing else went wrong. */
+const weight = (err: unknown) => (err instanceof ModelError && err.status === 429 ? 2 : badKey(err) ? 0 : 1);
+
+/** Per-minute limits and overloads clear within seconds, so a short wait beats an error. */
 const WORTH_WAITING_MS = 12_000;
 
 export async function firstThatWorks<T>(
@@ -45,7 +51,7 @@ export async function firstThatWorks<T>(
   try {
     return await tryEach(models, run, stop, now);
   } catch (err) {
-    if (stop(err) || !(err instanceof ModelError && err.status === 429)) throw err;
+    if (stop(err) || !(err instanceof ModelError && (err.status === 429 || err.status >= 500))) throw err;
     const wait = Math.min(...models.map((m) => resting.get(m.id) ?? 0)) - now();
     if (wait > WORTH_WAITING_MS) throw err;
     await sleep(Math.max(0, wait) + 250);
@@ -73,8 +79,7 @@ async function tryEach<T>(
       return value;
     } catch (err) {
       if (stop(err)) throw err;
-      // "Busy" is the most useful thing to tell the player, so it wins over later errors.
-      if (!(failure instanceof ModelError && failure.status === 429)) failure = err;
+      if (failure === undefined || weight(err) >= weight(failure)) failure = err;
       count.failed++;
       resting.set(model.id, now() + restSeconds(err) * 1000);
       console.warn(`${model.id} failed, trying the next model:`, err instanceof Error ? err.message.slice(0, 200) : err);

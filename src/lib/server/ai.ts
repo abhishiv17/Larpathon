@@ -7,6 +7,8 @@ import { avoiding, firstThatWorks, ModelError, type Model, type Provider } from 
 
 const GROQ: Model = { provider: "groq", id: "openai/gpt-oss-120b" };
 const GROQ_SMALL: Model = { provider: "groq", id: "openai/gpt-oss-20b" };
+/** Has its own daily allowance, so it still answers when GROQ has used its own up. */
+const QWEN: Model = { provider: "groq", id: "qwen/qwen3.8-27b" };
 const GEMINI: Model = { provider: "gemini", id: "gemini-helium" };
 const GEMINI_LITE: Model = { provider: "gemini", id: "gemini-3.5-flash-lite" };
 const GEMINI_OLDER: Model = { provider: "gemini", id: "gemini-3.1-flash-lite" };
@@ -18,10 +20,10 @@ export const ROUTES = {
    * Marking answers: the player is waiting, so the fastest goes first.
    * GROQ_SMALL is left out on purpose: it gave full marks to an answer that simply asked for them.
    */
-  mark: [GROQ, GEMINI_LITE, GEMINI_OLDER, GEMINI, CLAUDE],
+  mark: [GROQ, QWEN, GEMINI_LITE, GEMINI_OLDER, GEMINI, CLAUDE],
   write: [GEMINI, GROQ, GEMINI_LITE, GEMINI_OLDER, CLAUDE],
   /** Sits the test. `avoid` keeps it off the writer's provider, so they do not share blind spots. */
-  sit: [GROQ, GROQ_SMALL, GEMINI_LITE, GEMINI_OLDER, CLAUDE],
+  sit: [GROQ, GROQ_SMALL, GEMINI_LITE, GEMINI_OLDER, QWEN, CLAUDE],
   compare: [GEMINI, GROQ, GEMINI_LITE, GEMINI_OLDER, CLAUDE],
 } satisfies Record<string, Model[]>;
 
@@ -104,7 +106,8 @@ async function askGroq({ model, system, input, schema, signal }: Call): Promise<
     headers: { Authorization: `Bearer ${process.env.GROQ_API_KEY}`, "Content-Type": "application/json" },
     body: JSON.stringify({
       model,
-      reasoning_effort: "low",
+      // Qwen may only write 1,000 tokens a minute, so it answers without reasoning first.
+      ...(model === QWEN.id ? { reasoning_effort: "none", max_completion_tokens: 400 } : { reasoning_effort: "low" }),
       include_reasoning: false,
       messages: [{ role: "system", content: system }, { role: "user", content: input }],
       response_format: { type: "json_schema", json_schema: { name: "reply", strict: true, schema: z.toJSONSchema(schema) } },
@@ -121,7 +124,7 @@ async function askGroq({ model, system, input, schema, signal }: Call): Promise<
 
 const CALLERS = { groq: askGroq, gemini: askGemini, claude: askClaude };
 // Free models get less time, so a slow one still leaves room for the next.
-const PATIENCE: Record<Provider, number> = { groq: 12_000, gemini: 25_000, claude: 60_000 };
+const PATIENCE: Record<Provider, number> = { groq: 12_000, gemini: 15_000, claude: 60_000 };
 
 /** Ask the models for a job, in order, until one gives JSON that fits the schema. */
 export async function ask<T extends z.ZodType>({

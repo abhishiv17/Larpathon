@@ -68,3 +68,25 @@ test("a short rate limit is waited out instead of shown to the player", async ()
   assert.equal(answer, "ok");
   assert.ok(clock >= 5000 && clock < 6000);
 });
+
+test("an overloaded model gets a second try before the player sees an error", async () => {
+  let clock = 0, calls = 0;
+  const answer = await firstThatWorks(chain("i").slice(0, 2), async () => {
+    if (++calls <= 2) throw new ModelError(503, "high demand");
+    return "ok";
+  }, { now: () => clock, sleep: async (ms) => { clock += ms; } });
+  assert.equal(answer, "ok");
+  assert.ok(clock < 10_000);
+});
+
+test("a bad key is blamed only when nothing else went wrong", async () => {
+  const down = new ModelError(503, "high demand"), bad = new ModelError(401, "bad key");
+  assert.equal((await attempt(chain("j"), { groq: down, gemini: down, claude: bad })).answer, down);
+  assert.equal((await attempt(chain("k"), { groq: bad, gemini: bad, claude: bad })).answer, bad);
+});
+
+test("a model that hangs is skipped for the next player", async () => {
+  const models = chain("l");
+  await attempt(models, { groq: new DOMException("too slow", "TimeoutError") });
+  assert.deepEqual((await attempt(models, {}, 1000)).tried, ["gemini"]);
+});
