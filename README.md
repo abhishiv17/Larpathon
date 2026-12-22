@@ -94,8 +94,9 @@ The AI is the level designer, the examiner and the liar.
 ```mermaid
 flowchart LR
   W["AI writes<br/>questions"] --> Q{"Is its quote<br/>in the notes?"}
-  Q -- yes --> B{"Does a second AI,<br/>without the key, agree?"}
+  Q -- yes --> B{"Does a second<br/>AI agree?"}
   B -- yes --> L["On your<br/>campus"]
+  L --> E["You explain it,<br/>AI marks it"] --> F["Exam at<br/>9 AM"]
   Q -- no --> X["Thrown out"]
   B -- no --> X
   X -. too few left .-> W
@@ -103,7 +104,7 @@ flowchart LR
   classDef ask fill:#fbe0d3,stroke:#f26532,color:#231d1a
   classDef good fill:#b8e86b,stroke:#231d1a,color:#231d1a
   classDef bad fill:#f26532,stroke:#231d1a,color:#231d1a
-  class W dark
+  class W,E,F dark
   class Q,B ask
   class L good
   class X bad
