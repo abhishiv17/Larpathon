@@ -12,7 +12,11 @@ export type QuestionKey = {
   idealAnswer: string;
   keyPoints: string[];
   quote: string;
+  /** A believable wrong explanation, for Kabir. Empty if none passed the checks. */
+  bluff: string;
 };
+
+export type ClaimKey = { kind: "claim"; truth: string; isBluff: boolean };
 
 export type ProbeKey = Omit<QuestionKey, "kind"> & {
   kind: "probe";
@@ -21,7 +25,7 @@ export type ProbeKey = Omit<QuestionKey, "kind"> & {
   probe: string;
 };
 
-type Sealed = QuestionKey | ProbeKey;
+type Sealed = QuestionKey | ProbeKey | ClaimKey;
 
 function secret(): Buffer {
   const source = process.env.SEAL_SECRET || process.env.ANTHROPIC_API_KEY || process.env.GEMINI_API_KEY;

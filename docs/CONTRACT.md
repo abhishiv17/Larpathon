@@ -2,7 +2,7 @@
 
 Types live in `src/lib/types.ts`. Scoring lives in `src/lib/score.ts`. The UI must use both and never recompute points.
 
-## The loop
+## Core calls (the original quiz loop; the game now drives these)
 
 1. `POST /api/round` with a `RoundRequest`. The response is **NDJSON**: one `RoundEvent` per line, over roughly 10-60 seconds. Show each stage and the live stats. It ends with a `round` or an `error` event. A bad request instead gets a normal JSON `ApiError` with a 4xx status.
 2. For each question the player writes an answer in their own words and picks a stake. `POST /api/answer` with an `AnswerRequest`.

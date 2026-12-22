@@ -1,25 +1,65 @@
-import { useRef, useState } from "react";
-import { STAKES, summarize, zoneOf, type Zone } from "@/lib/score";
+﻿"use client";
+
+import { useEffect, useRef, useState } from "react";
+import type { Mode, ResultProps } from "@/game/ui-types";
+import { STAKES } from "@/lib/score";
 import type { Outcome } from "@/lib/types";
-import { RevealDetails, signed } from "./game-ui";
+import { Gauge, preventRepeatActivation, RevealDetails, signed, verdictLabels } from "./game-ui";
 
-const zones: { id: Zone; label: string; empty: string }[] = [
-  { id: "blind", label: "Blind spots", empty: "No blind spots this round." },
-  { id: "shaky", label: "Shaky", empty: "Nothing landed in the shaky zone." },
-  { id: "solid", label: "Solid", empty: "No solid answers this round." },
-];
+const modeLabels: Record<Mode, string> = {
+  night: "The Night Before",
+  hour: "Last Hour",
+  daily: "Daily Campus",
+};
 
-export function ResultScreen({ title, outcomes, onRematch, onNew }: {
-  title: string;
-  outcomes: Outcome[];
-  onRematch: (sealed: string[]) => void;
-  onNew: () => void;
-}) {
-  const result = summarize(outcomes);
-  const blind = outcomes.filter((outcome) => zoneOf(outcome) === "blind");
+function ReviewGroup({ label, outcomes }: { label: string; outcomes: Outcome[] }) {
+  if (!outcomes.length) return null;
+
+  return (
+    <div className="review-group">
+      <h3>{label}</h3>
+      {outcomes.map((outcome, index) => (
+        <details key={`${outcome.question.id}-${index}`}>
+          <summary>
+            <span className="review-label"><strong>{outcome.question.concept}</strong>
+              <span className="mono">{signed(outcome.points)} pts</span></span>
+          </summary>
+          <div className="review-detail">
+            <p className="question">{outcome.question.prompt}</p>
+            <p className="field-meta">{verdictLabels[outcome.verdict]} · {STAKES.find(({ stake }) => stake === outcome.stake)?.label}</p>
+            <div className="submitted"><h3>Your answer</h3><p>{outcome.answer}</p></div>
+            {outcome.probe && (
+              <div className="submitted">
+                <h3>{outcome.probe.held ? "Follow-up held" : "Follow-up fell short"}</h3>
+                <p>{outcome.probe.prompt}</p><p>{outcome.probe.answer}</p>
+              </div>
+            )}
+            {outcome.feedback && <p>{outcome.feedback}</p>}
+            <RevealDetails outcome={outcome} />
+          </div>
+        </details>
+      ))}
+    </div>
+  );
+}
+
+export function ResultScreen({ mode, topic, result, best, isBest, onAgain, onHome }: ResultProps) {
+  const { feltReady, actuallyReady, grade, larp, larpTitle, score, learned, total, banished, exam, outcomes } = result;
   const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "manual">("idle");
   const shareField = useRef<HTMLTextAreaElement>(null);
-  const shareText = `Sure? — ${title}\nLARP score: ${result.larp}/100 — ${result.title}\nClaimed ${result.claimed}% / Proved ${result.proven}%\nPoints: ${signed(result.points)}/${result.maxPoints}`;
+  const shareText = [
+    `9 AM | ${modeLabels[mode]} | ${topic}`,
+    `Felt ready ${feltReady}% | Actually ready ${actuallyReady}% | Grade ${grade}`,
+    `LARP score ${larp}/100 (${larpTitle}) | Run score ${score} | Best ${best}`,
+    `Pages learned ${learned}/${total} | Doubts faced ${banished}`,
+  ].join("\n");
+
+  useEffect(() => {
+    if (copyStatus === "manual") {
+      shareField.current?.focus();
+      shareField.current?.select();
+    }
+  }, [copyStatus]);
 
   async function copyResult() {
     if (copyStatus === "manual") {
@@ -36,69 +76,46 @@ export function ResultScreen({ title, outcomes, onRematch, onNew }: {
   }
 
   return (
-    <div className="results">
-      <section className="card screen-card result-card" aria-labelledby="result-title">
-        <div className="result-lead">
-          <p className="concept mono">LARP score</p>
-          <p className="larp mono">{result.larp}<span>/100</span></p>
-          <h1 id="result-title" tabIndex={-1} data-focus>{result.title}</h1>
-          <p className="result-topic">{title}</p>
+    <section className="screen result-screen" aria-labelledby="result-heading" onKeyDown={preventRepeatActivation}>
+      <header className="result-heading">
+        <p className="eyebrow mono">{modeLabels[mode]} · {topic}</p>
+        <h1 id="result-heading" tabIndex={-1} data-focus>Exam results</h1>
+      </header>
+      <div className="card screen-sheet">
+        <div className="readiness">
+          <div className="result-gauges">
+            <Gauge label="Felt ready" value={feltReady} tone="claimed" />
+            <Gauge label="Actually ready" value={actuallyReady} tone="proven" />
+          </div>
+          <div className="grade"><span>Grade</span><strong className="mono">{grade}</strong></div>
         </div>
-        <div className="result-meters">
-          <label htmlFor="claimed">Claimed <strong className="mono">{result.claimed}%</strong></label>
-          <meter id="claimed" className="claimed" min={0} max={100} value={result.claimed}>{result.claimed}%</meter>
-          <label htmlFor="proved">Proved <strong className="mono">{result.proven}%</strong></label>
-          <meter id="proved" min={0} max={100} value={result.proven}>{result.proven}%</meter>
-          <p className="total-points">Points <strong className="mono">{signed(result.points)} / {result.maxPoints}</strong></p>
-        </div>
-      </section>
-      <div className="actions result-actions">
-        {blind.length > 0 && (
-          <button className="button primary" onClick={() => onRematch(blind.map(({ question }) => question.sealed))}>
-            Rematch your blind spots <span aria-hidden="true">→</span>
-          </button>
-        )}
-        <button className={`button ${blind.length ? "secondary" : "primary"}`} onClick={onNew}>New round</button>
-        <button className="button secondary" onClick={copyResult}>{copyStatus === "manual" ? "Select result text" : "Copy result"}</button>
+        <dl className="stat-grid result-stats">
+          <div><dt>LARP score</dt><dd><strong className="mono">{larp}/100</strong><small>{larpTitle}</small></dd></div>
+          <div><dt>Run score</dt><dd><strong className="mono">{score}</strong><small>{isBest ? "New best" : "Best"} {best}</small></dd></div>
+          <div><dt>Pages learned</dt><dd><strong className="mono">{learned}/{total}</strong></dd></div>
+          <div><dt>Doubts faced</dt><dd><strong className="mono">{banished}</strong></dd></div>
+        </dl>
       </div>
-      <span className="sr-only" role="status">{copyStatus === "copied" ? "Result copied." : ""}</span>
-      {copyStatus === "copied" && <p className="copy-feedback" aria-hidden="true">Result copied.</p>}
+      <div className="actions result-actions">
+        <button type="button" className="button primary" onClick={onAgain}>Play again</button>
+        <button type="button" className="button" onClick={copyResult}>
+          {copyStatus === "manual" ? "Select result text" : copyStatus === "copied" ? "Copied" : "Copy result"}
+        </button>
+        <button type="button" className="button" onClick={onHome}>Home</button>
+      </div>
+      <p className="sr-only" role="status">{copyStatus === "copied" ? "Result copied." : ""}</p>
       {copyStatus === "manual" && (
-        <div className="copy-feedback">
+        <div className="card screen-sheet answer-field">
           <label htmlFor="share-text">Copy your result from this box.</label>
           <textarea id="share-text" ref={shareField} readOnly value={shareText} rows={4} />
         </div>
       )}
-      <div className="zone-list">
-        {zones.map(({ id, label, empty }) => {
-          const group = outcomes.filter((outcome) => zoneOf(outcome) === id);
-          return (
-            <section key={id} className={`card zone zone-${id}`} aria-labelledby={`zone-${id}`}>
-              <h2 id={`zone-${id}`}>{label} <span className="mono">{group.length}</span></h2>
-              {group.length === 0 && <p className="zone-empty">{empty}</p>}
-              {group.map((outcome, index) => (
-                <details key={`${outcome.question.id}-${index}`}>
-                  <summary><span>{outcome.question.concept}</span><strong className="mono">{signed(outcome.points)} pts</strong></summary>
-                  <div className="outcome-detail">
-                    <p><strong>{outcome.question.prompt}</strong></p>
-                    <p>{STAKES.find(({ stake }) => stake === outcome.stake)?.label} · {outcome.verdict}</p>
-                    <div className="submitted"><h3>Your answer</h3><p>{outcome.answer}</p></div>
-                    {outcome.probe && (
-                      <div className="submitted">
-                        <h3>{outcome.probe.held ? "Follow-up held" : "Follow-up fell short"}</h3>
-                        <p>{outcome.probe.prompt}</p><p>{outcome.probe.answer}</p>
-                      </div>
-                    )}
-                    {outcome.feedback && <p>{outcome.feedback}</p>}
-                    <RevealDetails outcome={outcome} />
-                  </div>
-                </details>
-              ))}
-            </section>
-          );
-        })}
-      </div>
-    </div>
+      <section className="card screen-sheet answer-review" aria-labelledby="review-heading">
+        <h2 id="review-heading">Answer review</h2>
+        <ReviewGroup label="Exam" outcomes={exam} />
+        <ReviewGroup label="On campus" outcomes={outcomes} />
+        {!exam.length && !outcomes.length && <p>No answers to review.</p>}
+      </section>
+    </section>
   );
 }
-

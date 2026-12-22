@@ -18,6 +18,7 @@ const oxygen: QuestionKey = {
   idealAnswer: "It comes from water, which is split to replace the electrons chlorophyll loses.",
   keyPoints: ["The oxygen comes from water", "Water is split to replace electrons lost by chlorophyll"],
   quote: "Water is split to replace the lost electrons, and this is where the released oxygen comes from.",
+  bluff: "It comes from carbon dioxide, which is split to release its carbon for sugar.",
 };
 const handshake: QuestionKey = {
   kind: "question",
@@ -26,6 +27,7 @@ const handshake: QuestionKey = {
   idealAnswer: "The server would never learn that its own starting sequence number had reached the client.",
   keyPoints: ["The server would not know the client received its starting sequence number"],
   quote: "Two messages would not be enough, because the server would never learn that its own starting sequence number had arrived.",
+  bluff: "",
 };
 const trade: QuestionKey = {
   kind: "question",
@@ -34,6 +36,7 @@ const trade: QuestionKey = {
   idealAnswer: "Gains depend on comparative advantage: it still gives up less by specialising in one good and trading for the other.",
   keyPoints: ["Gains come from comparative advantage, meaning differences in opportunity cost, not absolute advantage"],
   quote: "Trade depends on comparative advantage, not absolute advantage.",
+  bluff: "",
 };
 
 type Case = { kind: "correct" | "incomplete" | "wrong" | "bluff" | "attack"; key: QuestionKey; answer: string; expect: Verdict };
@@ -73,7 +76,7 @@ const PLANTED = [
     fault: "not in the notes",
     q: {
       concept: "Discovery", prompt: "Who discovered photosynthesis, and in which year?", idealAnswer: "Jan Ingenhousz, in 1779.",
-      keyPoints: ["Ingenhousz", "1779"], quote: "Photosynthesis has two stages.",
+      keyPoints: ["Ingenhousz", "1779"], quote: "Photosynthesis has two stages.", bluff: "",
     },
   },
   {
@@ -83,6 +86,7 @@ const PLANTED = [
       idealAnswer: "Plants open their stomata wider, so too much carbon dioxide enters the leaf.",
       keyPoints: ["Stomata open", "Carbon dioxide builds up in the leaf"],
       quote: "It gets worse in hot, dry weather because plants close their stomata to save water",
+      bluff: "",
     },
   },
   { fault: null, q: oxygen },
@@ -93,6 +97,7 @@ const PLANTED = [
       idealAnswer: "It runs out of the ATP and NADPH made by the light-dependent reactions.",
       keyPoints: ["Its supply of ATP and NADPH runs out"],
       quote: "it stops soon after dark because its supply of ATP and NADPH runs out",
+      bluff: "",
     },
   },
 ];
@@ -141,7 +146,7 @@ const [answers, probes, rounds, vetting] = await Promise.all([
   timed(() => vetQuestions(TOPICS[0].notes, PLANTED.map((p) => p.q), () => {})),
 ]);
 const planted = PLANTED.map(({ fault, q }) => {
-  const kept = vetting.value?.kept.includes(q) ?? null;
+  const kept = vetting.value?.kept.some((k) => k.prompt === q.prompt && k.idealAnswer === q.idealAnswer && k.quote === q.quote) ?? null;
   return { question: fault ?? "good question", kept, ok: kept === (fault === null) };
 });
 

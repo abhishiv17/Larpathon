@@ -7,7 +7,7 @@ import { afterProbe, decideVerdict } from "../src/lib/server/verdict.ts";
 import type { Stake } from "../src/lib/types.ts";
 
 process.env.SEAL_SECRET = "test-only";
-const key: QuestionKey = { kind: "question", concept: "c", prompt: "p", idealAnswer: "secret answer", keyPoints: ["k"], quote: "q" };
+const key: QuestionKey = { kind: "question", concept: "c", prompt: "p", idealAnswer: "secret answer", keyPoints: ["k"], quote: "q", bluff: "" };
 
 test("honest staking is the best strategy", () => {
   const best = (p: number) =>

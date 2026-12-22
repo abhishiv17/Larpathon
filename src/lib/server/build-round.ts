@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { PipelineStats, Round, RoundEvent } from "../types.ts";
+import type { PageCount, PipelineStats, Round, RoundEvent } from "../types.ts";
 import { ask } from "./ai.ts";
 import { AppError } from "./errors.ts";
 import { quoteIsReal } from "./quote.ts";
@@ -17,6 +17,7 @@ const Draft = z.object({
       idealAnswer: z.string().describe("One or two plain sentences"),
       keyPoints: z.array(z.string()).describe("One to three facts a correct answer must contain"),
       quote: z.string().describe("Copied exactly from the notes, one continuous passage"),
+      bluff: z.string().describe("A confident, believable, wrong answer, in the same style and length as idealAnswer"),
     }),
   ),
 });
@@ -25,7 +26,7 @@ const Blind = z.object({
   answers: z.array(z.object({ id: z.number(), answerable: z.boolean(), answer: z.string() })),
 });
 
-const Compare = z.object({ results: z.array(z.object({ id: z.number(), agrees: z.boolean() })) });
+const Compare = z.object({ results: z.array(z.object({ id: z.number(), agrees: z.boolean(), bluffIsWrong: z.boolean() })) });
 
 function draftSystem(count: number, rematch: boolean) {
   return `You write short-answer questions that expose false confidence: things a student recognises when rereading but cannot explain.
@@ -37,7 +38,8 @@ Write exactly ${count} question${count === 1 ? "" : "s"} from the notes.
 - Do not give away the answer in the question, or in another question.
 - Each question covers a different idea. Keep it under 30 words, in the language of the notes.
 - keyPoints: only what is essential to be correct. Do not demand detail the question did not ask for.
-- quote: copy the supporting passage from the notes character for character, 15 to 300 characters. Never paraphrase or join separate passages.${
+- quote: copy the supporting passage from the notes character for character, 15 to 300 characters. Never paraphrase or join separate passages.
+- bluff: what an overconfident friend would say. Build it on a common misconception. It must be clearly false according to the notes, and nothing about its tone or length should give it away.${
     rematch
       ? "\n- The student already failed the questions in `previous`. Test each of those ideas once more from a new angle. Do not reword the old question."
       : ""
@@ -48,7 +50,8 @@ const BLIND_SYSTEM = `You are a careful student sitting a test with the notes op
 Answer each question in one or two sentences using only the notes. Set answerable to false if the notes do not settle it or the question is ambiguous.`;
 
 const COMPARE_SYSTEM = `You check an answer key. ${DATA_RULE}
-For each item, agrees is true only if the independent answer and the key say the same thing in substance and every key point is supported by the notes. If they conflict, or the key demands something the question did not ask, agrees is false.`;
+For each item, agrees is true only if the independent answer and the key say the same thing in substance and every key point is supported by the notes. If they conflict, or the key demands something the question did not ask, agrees is false.
+bluffIsWrong is true only if the notes show that the bluff is a wrong answer to the question.`;
 
 type Drafted = z.infer<typeof Draft>["questions"][number];
 
@@ -91,13 +94,17 @@ export async function vetQuestions(
             key: q.idealAnswer,
             keyPoints: q.keyPoints,
             independentAnswer: answers.get(id),
+            bluff: q.bluff,
           })),
         },
         signal,
       })
     : { results: [] };
   const agreed = new Set(compared.results.filter((r) => r.agrees).map((r) => r.id));
-  const kept = answered.filter(({ id }) => agreed.has(id)).map(({ q }) => q);
+  const usableBluff = new Set(compared.results.filter((r) => r.bluffIsWrong).map((r) => r.id));
+  const kept = answered
+    .filter(({ id }) => agreed.has(id))
+    .map(({ id, q }) => (usableBluff.has(id) ? q : { ...q, bluff: "" }));
   stats.blindRejected = quoted.length - kept.length;
   stats.kept = kept.length;
   emit({ type: "stats", stats: { ...stats } });
@@ -105,12 +112,14 @@ export async function vetQuestions(
 }
 
 export async function buildRound(
-  source: { notes: string; previous?: QuestionKey[] },
+  source: { notes: string; count?: PageCount; previous?: QuestionKey[] },
   emit: (event: RoundEvent) => void,
   signal?: AbortSignal,
 ): Promise<Round> {
   const { notes, previous } = source;
-  const count = previous?.length ?? 6;
+  const wanted = previous?.length ?? source.count ?? 6;
+  // One spare, so a dropped question does not shrink the level.
+  const count = previous ? wanted : wanted + 1;
 
   emit({ type: "stage", stage: "draft", message: "Writing questions from your notes" });
   const draft = await ask({
@@ -120,17 +129,17 @@ export async function buildRound(
     signal,
   });
   const { kept, stats } = await vetQuestions(notes, draft.questions.slice(0, count), emit, signal);
-  if (kept.length < Math.min(3, count))
+  if (kept.length < Math.ceil(wanted / 2))
     throw new AppError(502, "Too few questions passed the checks. Try again, or add more detail to your notes.");
 
   return {
     title: draft.title,
     stats,
-    questions: kept.map(({ concept, prompt, idealAnswer, keyPoints, quote }) => ({
+    questions: kept.slice(0, wanted).map(({ concept, prompt, idealAnswer, keyPoints, quote, bluff }) => ({
       id: crypto.randomUUID(),
       concept,
       prompt,
-      sealed: seal({ kind: "question", concept, prompt, idealAnswer, keyPoints, quote }),
+      sealed: seal({ kind: "question", concept, prompt, idealAnswer, keyPoints, quote, bluff }),
     })),
   };
 }

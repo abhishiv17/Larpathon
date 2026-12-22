@@ -34,10 +34,15 @@ export type RoundEvent =
   | { type: "error"; message: string };
 
 export type RoundRequest =
-  | { kind: "notes"; notes: string }
-  | { kind: "topic"; topicId: string }
+  | { kind: "notes"; notes: string; count?: PageCount }
+  | { kind: "topic"; topicId: string; count?: PageCount }
+  /** Today's shared level: same questions for everyone. */
+  | { kind: "daily" }
   /** Fresh questions on concepts the player bluffed: pass their sealed keys. */
   | { kind: "rematch"; sealed: string[] };
+
+/** Pages in a run: Last Hour has 3, the longer modes 6. */
+export type PageCount = 3 | 6;
 
 export type Reveal = { idealAnswer: string; quote: string };
 
@@ -58,6 +63,15 @@ export type ProbeResponse = {
   points: number;
   reveal: Reveal;
 };
+
+/** POST /api/skim: reread the passage. Teaches the feeling, not the idea. */
+export type SkimRequest = { sealed: string };
+export type SkimResponse = { quote: string };
+
+/** POST /api/kabir with a question's key: he explains it, truthfully or not. */
+export type KabirRequest = { sealed: string } | { sealed: string; trust: boolean };
+export type KabirClaim = { claim: string; sealed: string };
+export type KabirResult = { correct: boolean; wasBluff: boolean; truth: string };
 
 export type ApiError = { error: string };
 

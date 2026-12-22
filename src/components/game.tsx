@@ -1,210 +1,473 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { summarize } from "@/lib/score";
-import type { AnswerRequest, Outcome, PipelineStats, ProbeRequest, RoundRequest, Stage, Stake } from "@/lib/types";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { PLACES, placeAt } from "@/game/map";
+import { finish, liveScore } from "@/game/result";
+import { play as playSound } from "@/game/sound";
+import type { EncounterStep, HudProps, LoadingProps, Mode, RunResult } from "@/game/ui-types";
 import {
-  answerResponse, buildRound, errorMessage, probeResponse, restoreGame,
-  sendAnswer, STORAGE_KEY, type GameState, type Play,
-} from "./game-data";
-import { signed } from "./game-ui";
-import { PlayScreen } from "./play-screen";
+  changeFocus, clockText, createWorld, EXAM_AT, examPages, explainCost, explained, feelsReady,
+  judgedKabir, nearest, resume, skim, spend, type World, type WorldEvent,
+} from "@/game/world";
+import { WorldCanvas } from "@/game/world-canvas";
+import type {
+  AnswerResponse, KabirClaim, KabirResult, Outcome, ProbeResponse, Question, Round, RoundRequest, SkimResponse, Stake,
+} from "@/lib/types";
+import { EncounterPanel } from "./encounter-panel";
+import { buildRound, errorMessage, post } from "./game-data";
+import { Hud } from "./hud";
+import { KabirPanel } from "./kabir-panel";
+import { LoadingScreen } from "./loading-screen";
+import { PausePanel, PlacePanel } from "./place-panel";
 import { ResultScreen } from "./result-screen";
-import { BuildScreen, StartScreen } from "./start-build";
+import { TitleScreen } from "./title-screen";
 
-function readStorage() {
+type Run = { mode: Mode; round: Round; world: World };
+type Exam = { questions: Question[]; pages: number[]; outcomes: Outcome[] };
+type Panel =
+  | { kind: "encounter"; page: number; step: EncounterStep; probeSealed?: string }
+  | { kind: "kabir"; page: number; claim: KabirClaim; result: (KabirResult & { consequence: string }) | null }
+  | { kind: "place"; station: "bed" | "chai" | "hall" | "kabir" }
+  | { kind: "pause" };
+type Screen = "title" | "loading" | "world" | "exam" | "result";
+type Saved = { best: Record<Mode, number | null>; notes: string; muted: boolean };
+type HudState = Omit<HudProps, "toast" | "muted" | "onAction" | "onMute" | "onPause">;
+
+const STORE = "nine-am:v1";
+const EMPTY: Saved = { best: { night: null, hour: null, daily: null }, notes: "", muted: false };
+const PINGS = ["41 unread in “EXAM TMRW”", "Someone sent a 9-minute voice note", "“guys is chapter 4 in syllabus??”", "A reel. Then six more reels"];
+
+function parseSaved(raw: string | null): Saved {
   try {
-    return window.localStorage.getItem(STORAGE_KEY);
+    const v = JSON.parse(raw ?? "{}") as Partial<Saved>;
+    const score = (n: unknown) => (typeof n === "number" && Number.isFinite(n) ? n : null);
+    return {
+      best: { night: score(v.best?.night), hour: score(v.best?.hour), daily: score(v.best?.daily) },
+      notes: typeof v.notes === "string" ? v.notes : "",
+      muted: v.muted === true,
+    };
+  } catch {
+    return EMPTY;
+  }
+}
+
+const noSubscription = () => () => {};
+function readStore() {
+  try {
+    return window.localStorage.getItem(STORE);
   } catch {
     return null;
   }
 }
 
-const subscribe = () => () => {};
-const serverSnapshot = () => null;
+export function Game({ topics, daily }: {
+  topics: { id: string; title: string; subject: string }[];
+  daily: { day: string; topic: string };
+}) {
+  const raw = useSyncExternalStore(noSubscription, readStore, () => null);
+  const [changed, setChanged] = useState<Saved>();
+  const saved = changed ?? parseSaved(raw);
 
-type Failure = { message: string; stake?: Stake };
-
-export function Game({ topics }: { topics: { id: string; title: string; subject: string }[] }) {
-  const saved = useSyncExternalStore(subscribe, readStorage, serverSnapshot);
-  const restored = useMemo(() => restoreGame(saved), [saved]);
-  const [local, setLocal] = useState<GameState>();
-  const state = local ?? restored;
-  const { play, pending, notes } = state;
+  const [screen, setScreen] = useState<Screen>("title");
+  const [loading, setLoading] = useState<Pick<LoadingProps, "stage" | "stats" | "message" | "error">>({ stage: null, stats: null, message: "", error: "" });
+  const [request, setRequest] = useState<{ mode: Mode; request: RoundRequest }>();
+  const [run, setRun] = useState<Run>();
+  const [panel, setPanel] = useState<Panel | null>(null);
+  const [outcomes, setOutcomes] = useState<Outcome[]>([]);
+  const [exam, setExam] = useState<Exam>();
+  const [result, setResult] = useState<{ run: RunResult; best: number; isBest: boolean }>();
+  const [hud, setHud] = useState<HudState>();
+  const [toast, setToast] = useState<HudProps["toast"]>(null);
   const [busy, setBusy] = useState(false);
-  const [failure, setFailure] = useState<Failure>();
-  const [stage, setStage] = useState<Stage | null>(null);
-  const [message, setMessage] = useState("");
-  const [stats, setStats] = useState<PipelineStats | null>(null);
-  const requestInFlight = useRef(false);
-  const main = useRef<HTMLElement>(null);
-  const hasPlayed = useRef(false);
-  const phase = pending ? "build" : play?.turn.kind ?? "start";
-  const answered = play?.outcomes.length ?? 0;
-  const last = play?.outcomes.at(-1);
-  const retryStake = failure?.stake;
+  const [error, setError] = useState("");
+  const inFlight = useRef(false);
+  const abort = useRef<AbortController>(null);
+  const toastId = useRef(0);
+  const beat = useRef(0);
 
   useEffect(() => {
-    if (phase === "start" && !hasPlayed.current) return;
-    hasPlayed.current = true;
-    main.current?.querySelector<HTMLElement>("[data-focus]")?.focus();
-  }, [phase, answered]);
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(null), 3200);
+    return () => clearTimeout(timer);
+  }, [toast]);
+  useEffect(() => () => abort.current?.abort(), []);
 
-  function commit(next: GameState) {
-    setLocal(next);
+  function save(next: Saved) {
+    setChanged(next);
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      window.localStorage.setItem(STORE, JSON.stringify(next));
     } catch {
-      // The current tab is still playable when storage is unavailable.
+      // Private windows can refuse storage; the game still works.
     }
   }
 
-  function startRequest() {
-    if (requestInFlight.current) return false;
-    requestInFlight.current = true;
+  const sound = (name: Parameters<typeof playSound>[0]) => playSound(name, saved.muted);
+
+  function say(text: string, tone: "good" | "bad" | "plain") {
+    setToast({ id: ++toastId.current, text, tone });
+  }
+
+  /** One request at a time; the panel shows the error and the player can retry. */
+  async function attempt(work: () => Promise<void>) {
+    if (inFlight.current) return;
+    inFlight.current = true;
     setBusy(true);
-    setFailure(undefined);
-    return true;
-  }
-
-  function finishRequest() {
-    requestInFlight.current = false;
-    setBusy(false);
-  }
-
-  async function beginRound(request: RoundRequest) {
-    if (!startRequest()) return;
-    setStage(null);
-    setStats(null);
-    setMessage("");
-    commit({ ...state, pending: request });
+    setError("");
     try {
-      const round = await buildRound(request, (event) => {
-        if (event.type === "stage") {
-          setStage(event.stage);
-          setMessage(event.message);
-        }
-        if (event.type === "stats") setStats(event.stats);
+      await work();
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      inFlight.current = false;
+      setBusy(false);
+    }
+  }
+
+  function openPanel(next: Panel | null) {
+    setError("");
+    setPanel(next);
+  }
+
+  function closePanel() {
+    if (run) resume(run.world);
+    openPanel(null);
+  }
+
+  async function load(req: RoundRequest): Promise<Round | null> {
+    abort.current?.abort();
+    const controller = new AbortController();
+    abort.current = controller;
+    setLoading({ stage: null, stats: null, message: "", error: "" });
+    try {
+      return await buildRound(req, (event) => {
+        if (controller.signal.aborted) return;
+        if (event.type === "stage") setLoading((l) => ({ ...l, stage: event.stage, message: event.message }));
+        if (event.type === "stats") setLoading((l) => ({ ...l, stats: event.stats }));
+      }, controller.signal);
+    } catch (err) {
+      if (!controller.signal.aborted) setLoading((l) => ({ ...l, error: errorMessage(err) }));
+      return null;
+    }
+  }
+
+  async function start(mode: Mode, wanted: RoundRequest) {
+    const count = mode === "hour" ? 3 : 6;
+    const req: RoundRequest =
+      mode === "daily" ? { kind: "daily" } : wanted.kind === "notes" || wanted.kind === "topic" ? { ...wanted, count } : wanted;
+    setRequest({ mode, request: req });
+    setScreen("loading");
+    const round = await load(req);
+    if (!round) return;
+    const seed = mode === "daily" ? daily.day : crypto.randomUUID();
+    const world = createWorld(mode, seed, round.questions.length);
+    setRun({ mode, round, world });
+    setOutcomes([]);
+    setExam(undefined);
+    openPanel(null);
+    setHud(readHud(world, round, []));
+    setScreen("world");
+    say("Find your pages. The exam is at 9.", "plain");
+  }
+
+  function home() {
+    abort.current?.abort();
+    openPanel(null);
+    setRun(undefined);
+    setScreen("title");
+  }
+
+  // --- The world ---
+
+  function readHud(w: World, round: Round, done: Outcome[]): HudState {
+    return {
+      clock: clockText(w.minutes),
+      late: EXAM_AT - w.minutes < w.rules.cost.explain * 2,
+      focus: Math.round(w.focus),
+      feelsReady: feelsReady(w),
+      pages: w.pages.map((p) => ({ state: p.state, concept: p.state === "missing" ? "Not found yet" : round.questions[p.index].concept })),
+      place: PLACES[placeAt(w.player.x, w.player.y)].name,
+      score: liveScore(w, done),
+      action: actionLabel(w, round),
+    };
+  }
+
+  function actionLabel(w: World, round: Round): string | null {
+    const target = nearest(w);
+    if (!target) return null;
+    if (target.kind === "doubt") return `Face it: ${round.questions[target.page].concept}`;
+    if (target.kind === "page") return "Pick up the page";
+    return { bed: "Take a nap", chai: "Get chai", hall: "Enter the exam hall", kabir: "Talk to Kabir" }[target.station];
+  }
+
+  function tick() {
+    if (!run) return;
+    setHud(readHud(run.world, run.round, outcomes));
+    const near = run.world.doubts.some((d) => Math.hypot(d.x - run.world.player.x, d.y - run.world.player.y) < 5);
+    if (near && !panel && screen === "world" && performance.now() - beat.current > 900) {
+      beat.current = performance.now();
+      sound("heartbeat");
+    }
+  }
+
+  function onEvents(events: WorldEvent[]) {
+    if (!run) return;
+    if (events.includes("exam")) return void beginExam();
+    if (events.includes("asleep")) {
+      sound("wrong");
+      say(`You fell asleep. ${run.world.rules.cost.asleep} minutes gone.`, "bad");
+    } else if (events.includes("touched")) {
+      sound("touched");
+      say("A Doubt got to you. Face it with E.", "bad");
+    } else if (events.includes("ping")) {
+      sound("ping");
+      say(PINGS[Math.floor(Math.random() * PINGS.length)], "bad");
+    }
+  }
+
+  function act() {
+    if (!run || panel || screen !== "world" || inFlight.current) return;
+    const target = nearest(run.world);
+    if (!target) return;
+    if (target.kind === "page") {
+      sound("page");
+      openPanel({
+        kind: "encounter",
+        page: target.page,
+        step: { kind: "choose", skimMinutes: run.world.rules.cost.skim, explainMinutes: explainCost(run.world) },
       });
-      commit({ ...state, pending: null, play: { round, outcomes: [], turn: { kind: "question", draft: "" } } });
-    } catch (error) {
-      setFailure({ message: errorMessage(error) });
-    } finally {
-      finishRequest();
+    } else if (target.kind === "doubt") {
+      openPanel({ kind: "encounter", page: target.page, step: { kind: "answer", prompt: run.round.questions[target.page].prompt, draft: "" } });
+    } else if (target.station === "kabir") {
+      talkToKabir(run);
+    } else {
+      openPanel({ kind: "place", station: target.station });
     }
   }
 
-  function updatePlay(next: Play) {
-    commit({ ...state, play: next });
+  // --- Explaining, in the world and in the exam ---
+
+  const examAt = exam?.outcomes.length ?? 0;
+  const inExam = screen === "exam" && exam !== undefined;
+  const encounter = panel?.kind === "encounter" ? panel : null;
+
+  function questionFor(p: Extract<Panel, { kind: "encounter" }>): Question {
+    if (inExam) return exam.questions[p.step.kind === "verdict" ? examAt - 1 : examAt];
+    return run!.round.questions[p.page];
   }
 
-  function record(outcome: Outcome, current: Play) {
-    updatePlay({ ...current, outcomes: [...current.outcomes, outcome], turn: { kind: "verdict" } });
+  function setStep(step: EncounterStep, probeSealed?: string) {
+    if (encounter) setPanel({ ...encounter, step, probeSealed });
   }
 
-  async function submitAnswer(stake: Stake) {
-    if (pending || play?.turn.kind !== "question" || requestInFlight.current) return;
-    const answer = play.turn.draft.trim();
-    if (!answer) {
-      setFailure({ message: "Write an answer before picking your stake." });
-      main.current?.querySelector<HTMLTextAreaElement>("#answer")?.focus();
-      return;
-    }
-    if (!startRequest()) return;
-    const question = play.round.questions[play.outcomes.length];
-    const payload: AnswerRequest = { sealed: question.sealed, answer, stake };
-    try {
-      const response = await sendAnswer("/api/answer", payload, answerResponse);
-      if (response.status === "probe") {
-        updatePlay({ ...play, turn: { kind: "probe", firstAnswer: answer, probe: response.probe, draft: "" } });
-      } else {
-        const { verdict, points, feedback, reveal } = response;
-        record({ question, answer, stake, verdict, points, feedback, reveal }, play);
-      }
-    } catch (error) {
-      setFailure({ message: errorMessage(error), stake });
-    } finally {
-      finishRequest();
-    }
-  }
-
-  async function submitProbe() {
-    if (play?.turn.kind !== "probe" || requestInFlight.current) return;
-    const { probe, firstAnswer, draft } = play.turn;
-    const answer = draft.trim();
-    if (!answer) {
-      setFailure({ message: "Write a follow-up answer first." });
-      main.current?.querySelector<HTMLTextAreaElement>("#probe-answer")?.focus();
-      return;
-    }
-    if (!startRequest()) return;
-    const question = play.round.questions[play.outcomes.length];
-    const payload: ProbeRequest = { sealed: probe.sealed, answer };
-    try {
-      const { held, verdict, points, feedback, reveal } = await sendAnswer("/api/probe", payload, probeResponse);
-      record({
-        question, stake: 3, answer: firstAnswer, verdict, points, feedback, reveal,
-        probe: { prompt: probe.prompt, answer, held },
-      }, play);
-    } catch (error) {
-      setFailure({ message: errorMessage(error) });
-    } finally {
-      finishRequest();
-    }
-  }
-
-  useEffect(() => {
-    if (phase !== "question") return;
-    function shortcut(event: KeyboardEvent) {
-      if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || event.isComposing) return;
-      const stake = Number(event.key);
-      if (stake !== 1 && stake !== 2 && stake !== 3) return;
-      event.preventDefault();
-      if (!event.repeat) void submitAnswer(stake);
-    }
-    window.addEventListener("keydown", shortcut);
-    return () => window.removeEventListener("keydown", shortcut);
+  const doSkim = () => attempt(async () => {
+    if (!encounter || !run) return;
+    const { quote } = await post<SkimResponse>("/api/skim", { sealed: questionFor(encounter).sealed });
+    skim(run.world, encounter.page);
+    setStep({ kind: "skimmed", quote });
   });
 
-  function updateDraft(draft: string) {
-    if (requestInFlight.current || !play || (play.turn.kind !== "question" && play.turn.kind !== "probe")) return;
-    setFailure(undefined);
-    updatePlay({ ...play, turn: { ...play.turn, draft } });
+  function record(outcome: Outcome) {
+    if (!encounter || !run) return;
+    const right = outcome.verdict === "right";
+    sound(right ? "learned" : "wrong");
+    let consequence: string;
+    if (inExam) {
+      setExam({ ...exam, outcomes: [...exam.outcomes, outcome] });
+      consequence = right ? "The professor nods." : "The professor writes something down.";
+    } else {
+      const haunted = run.world.pages[encounter.page].state !== "missing";
+      explained(run.world, encounter.page, right);
+      setOutcomes([...outcomes, outcome]);
+      consequence = right
+        ? haunted ? "The Doubt is gone. Your lamp burns brighter." : "You really know this one. Your lamp burns brighter."
+        : "This one is a Doubt now. Read the answer, then face it again.";
+    }
+    setPanel({ ...encounter, step: { kind: "verdict", outcome, consequence } });
   }
 
-  function nextQuestion() {
-    if (play?.turn.kind !== "verdict") return;
-    const turn = play.outcomes.length === play.round.questions.length
-      ? { kind: "result" } as const
-      : { kind: "question", draft: "" } as const;
-    updatePlay({ ...play, turn });
+  const doStake = (stake: Stake) => attempt(async () => {
+    if (!encounter || encounter.step.kind !== "answer") return;
+    const answer = encounter.step.draft.trim();
+    if (!answer) throw new Error("Write an answer first.");
+    const question = questionFor(encounter);
+    const res = await post<AnswerResponse>("/api/answer", { sealed: question.sealed, answer, stake });
+    if (res.status === "probe") {
+      setStep({ kind: "probe", prompt: question.prompt, firstAnswer: answer, probe: res.probe.prompt, draft: "" }, res.probe.sealed);
+      return;
+    }
+    const { verdict, points, feedback, reveal } = res;
+    record({ question, stake, answer, verdict, points, feedback, reveal });
+  });
+
+  const doProbe = () => attempt(async () => {
+    if (!encounter || encounter.step.kind !== "probe") return;
+    const { firstAnswer, probe, draft } = encounter.step;
+    const answer = draft.trim();
+    if (!answer) throw new Error("Write an answer first.");
+    const question = questionFor(encounter);
+    const { held, verdict, points, feedback, reveal } = await post<ProbeResponse>("/api/probe", { sealed: encounter.probeSealed, answer });
+    record({ question, stake: 3, answer: firstAnswer, verdict, points, feedback, reveal, probe: { prompt: probe, answer, held } });
+  });
+
+  function onDraft(draft: string) {
+    if (!encounter || busy) return;
+    const { step } = encounter;
+    if (step.kind === "answer" || step.kind === "probe") {
+      setError("");
+      setPanel({ ...encounter, step: { ...step, draft } });
+    }
   }
 
-  let announcement = "";
-  if (play && phase === "question") announcement = `Question ${answered + 1} of ${play.round.questions.length}.`;
-  if (play && phase === "verdict" && last) {
-    announcement = `${last.verdict}. ${signed(last.points)} points. Score ${signed(summarize(play.outcomes).points)} points. ${last.feedback}`;
+  function onContinue() {
+    if (!encounter || !run) return;
+    if (!inExam) {
+      if (encounter.step.kind === "skimmed") say("You feel great about it. Something starts following you.", "plain");
+      closePanel();
+      return;
+    }
+    if (examAt < exam.questions.length) {
+      openPanel({ kind: "encounter", page: 0, step: { kind: "answer", prompt: exam.questions[examAt].prompt, draft: "" } });
+      return;
+    }
+    const done = finish(run.world, outcomes, exam.outcomes);
+    const previous = saved.best[run.mode];
+    const isBest = previous === null || done.score > previous;
+    const best = isBest ? done.score : previous;
+    save({ ...saved, best: { ...saved.best, [run.mode]: best } });
+    setResult({ run: done, best, isBest });
+    openPanel(null);
+    setScreen("result");
   }
 
+  async function beginExam() {
+    if (!run) return;
+    sound("bell");
+    openPanel(null);
+    setScreen("exam");
+    setExam(undefined);
+    const pages = examPages(run.world);
+    const originals = pages.map((p) => run.round.questions[p]);
+    // Fresh questions on the weakest ideas, so nobody can recite an answer they just read.
+    const paper = await load({ kind: "rematch", sealed: originals.map((q) => q.sealed) });
+    if (!paper) return;
+    // If the checks dropped one, the original question fills the gap.
+    const missing = originals.slice(0, originals.length - paper.questions.length);
+    const questions = [...paper.questions, ...missing];
+    setExam({ questions, pages, outcomes: [] });
+    openPanel({ kind: "encounter", page: 0, step: { kind: "answer", prompt: questions[0].prompt, draft: "" } });
+  }
+
+  // --- Kabir and the other places ---
+
+  function talkToKabir({ world, round }: Run) {
+    const open = world.pages.filter((p) => p.state !== "learned");
+    if (world.kabirLeft === 0 || open.length === 0) return openPanel({ kind: "place", station: "kabir" });
+    void attempt(async () => {
+      const { index } = open[Math.floor(Math.random() * open.length)];
+      try {
+        const claim = await post<KabirClaim>("/api/kabir", { sealed: round.questions[index].sealed });
+        world.kabirLeft--;
+        spend(world, world.rules.cost.kabir);
+        openPanel({ kind: "kabir", page: index, claim, result: null });
+      } catch (err) {
+        say(errorMessage(err), "bad");
+      }
+    });
+  }
+
+  const judge = (trust: boolean) => attempt(async () => {
+    if (panel?.kind !== "kabir" || panel.result || !run) return;
+    const res = await post<KabirResult>("/api/kabir", { sealed: panel.claim.sealed, trust });
+    judgedKabir(run.world, panel.page, res.correct, trust);
+    sound(res.correct ? "learned" : "wrong");
+    const consequence = res.correct
+      ? trust ? "Good call. He knew this one. Focus +15." : "Caught him. He was making it up. Focus +15."
+      : trust ? "He made it up, and you believed him. That is a Doubt now." : "He was right, for once. Focus −10.";
+    setPanel({ ...panel, result: { ...res, consequence } });
+  });
+
+  function placeProps(station: Extract<Panel, { kind: "place" }>["station"], { world }: Run) {
+    const { cost } = world.rules;
+    if (station === "kabir") return { title: "Kabir", body: "“Bro, I’m sleeping. We’ve got this.” He has nothing more to tell you.", actions: [] };
+    if (station === "bed")
+      return {
+        title: "Your bed",
+        body: "It looks very comfortable. That is the problem.",
+        actions: [{
+          label: "Nap",
+          detail: `Focus +45, costs ${cost.nap} minutes`,
+          disabled: false,
+          onClick: () => { spend(world, cost.nap); changeFocus(world, 45); closePanel(); say("You wake up with a crease on your face.", "good"); },
+        }],
+      };
+    if (station === "chai")
+      return {
+        title: "Canteen",
+        body: world.chaiLeft ? `The pot is still warm. ${world.chaiLeft} left.` : "The pot is empty.",
+        actions: [{
+          label: "Drink chai",
+          detail: `Focus +30, costs ${cost.chai} minutes`,
+          disabled: world.chaiLeft === 0,
+          onClick: () => { world.chaiLeft--; spend(world, cost.chai); changeFocus(world, 30); closePanel(); say("Hot, sweet, necessary.", "good"); },
+        }],
+      };
+    return {
+      title: "Exam hall",
+      body: `You feel ${feelsReady(world)}% ready. Once you sit down, the exam starts, and the professor asks about your weakest pages.`,
+      actions: [{ label: "Sit down now", detail: "Ends the night early", disabled: false, onClick: () => void beginExam() }],
+    };
+  }
+
+  // --- Screens ---
+
+  if (screen === "title")
+    return (
+      <TitleScreen topics={topics} dailyTopic={daily.topic} notes={saved.notes} best={saved.best}
+        onNotes={(notes) => save({ ...saved, notes })} onStart={start} />
+    );
+  if (screen === "loading")
+    return (
+      <LoadingScreen scene="campus" concepts={[]} {...loading} onBack={home}
+        onRetry={() => request && start(request.mode, request.request)} />
+    );
+  if (!run) return null;
+  if (screen === "exam" && !exam)
+    return (
+      <LoadingScreen scene="exam" concepts={examPages(run.world).map((p) => run.round.questions[p].concept)} {...loading}
+        onRetry={beginExam} onBack={home} />
+    );
+  if (screen === "result" && result)
+    return (
+      <ResultScreen mode={run.mode} topic={run.round.title} result={result.run} best={result.best} isBest={result.isBest}
+        onAgain={() => request && start(request.mode, request.request)} onHome={home} />
+    );
+
+  const canLeave = !inExam && encounter && !busy && (encounter.step.kind === "choose" || encounter.step.kind === "answer");
   return (
-    <main className={`main ${phase === "start" ? "main-start" : ""}`} ref={main}>
-      <p className="sr-only" role="status" aria-atomic="true">{announcement}</p>
-      {pending ? (
-        <BuildScreen stage={stage} stats={stats} message={message || (!busy && !failure ? "This build was interrupted. Restart it when you’re ready." : "")}
-          busy={busy} error={failure?.message ?? ""} onRetry={() => beginRound(pending)}
-          onBack={() => { setFailure(undefined); commit({ ...state, pending: null }); }} />
-      ) : !play ? (
-        <StartScreen topics={topics} notes={notes} onNotes={(notes) => commit({ ...state, notes })} onBuild={beginRound} />
-      ) : play.turn.kind === "result" ? (
-        <ResultScreen title={play.round.title} outcomes={play.outcomes}
-          onRematch={(sealed) => beginRound({ kind: "rematch", sealed })}
-          onNew={() => commit({ ...state, play: null })} />
-      ) : (
-        <PlayScreen play={play} busy={busy} error={failure?.message ?? ""} onDraft={updateDraft}
-          onAnswer={submitAnswer} onProbe={submitProbe} onNext={nextQuestion}
-          onRetry={retryStake ? () => submitAnswer(retryStake) : undefined} />
+    <div className="game">
+      <WorldCanvas world={run.world} paused={panel !== null || busy || screen !== "world"}
+        onEvents={onEvents} onTick={tick} onAction={act} />
+      {hud && screen === "world" && (
+        <Hud {...hud} action={panel ? null : hud.action} toast={toast} muted={saved.muted} onAction={act}
+          onMute={() => save({ ...saved, muted: !saved.muted })} onPause={() => !panel && !busy && openPanel({ kind: "pause" })} />
       )}
-    </main>
+      {encounter && (
+        <EncounterPanel
+          source={inExam ? "exam" : run.world.doubts.some((d) => d.page === encounter.page) ? "doubt" : "page"}
+          concept={questionFor(encounter).concept}
+          progress={inExam ? { index: encounter.step.kind === "verdict" ? examAt - 1 : examAt, total: exam.questions.length } : null}
+          step={encounter.step} busy={busy} error={error}
+          onSkim={doSkim}
+          onExplain={() => setStep({ kind: "answer", prompt: questionFor(encounter).prompt, draft: "" })}
+          onDraft={onDraft} onStake={doStake} onProbe={doProbe} onContinue={onContinue}
+          onLeave={canLeave ? closePanel : null} />
+      )}
+      {panel?.kind === "kabir" && (
+        <KabirPanel concept={run.round.questions[panel.page].concept} claim={panel.claim.claim} result={panel.result}
+          busy={busy} error={error} onTrust={() => judge(true)} onBluff={() => judge(false)} onLeave={closePanel} />
+      )}
+      {panel?.kind === "place" && <PlacePanel {...placeProps(panel.station, run)} onLeave={closePanel} />}
+      {panel?.kind === "pause" && <PausePanel onResume={closePanel} onQuit={home} />}
+    </div>
   );
 }
-

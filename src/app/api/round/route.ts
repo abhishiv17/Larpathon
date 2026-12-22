@@ -1,13 +1,17 @@
+import { unstable_cache } from "next/cache";
 import { z } from "zod";
 import { provider } from "@/lib/server/ai";
 import { buildRound } from "@/lib/server/build-round";
 import { AppError } from "@/lib/server/errors";
 import { errorResponse, limit, publicError, readBody, sealedField } from "@/lib/server/http";
 import { unseal } from "@/lib/server/seal";
+import { dayKey, topicOfDay } from "@/lib/daily";
 import { TOPICS } from "@/lib/topics";
-import type { RoundEvent } from "@/lib/types";
+import type { Round, RoundEvent } from "@/lib/types";
 
 export const maxDuration = 120;
+
+const Count = z.union([z.literal(3), z.literal(6)]).default(6);
 
 const Body = z.discriminatedUnion("kind", [
   z.object({
@@ -17,17 +21,38 @@ const Body = z.discriminatedUnion("kind", [
       .trim()
       .min(200, "Paste at least 200 characters of notes.")
       .max(20_000, "Keep your notes under 20,000 characters."),
+    count: Count,
   }),
-  z.object({ kind: z.literal("topic"), topicId: z.string() }),
+  z.object({ kind: z.literal("topic"), topicId: z.string(), count: Count }),
+  z.object({ kind: z.literal("daily") }),
   z.object({ kind: z.literal("rematch"), sealed: z.array(sealedField).min(1).max(6) }),
 ]);
 
-function sourceOf(body: z.infer<typeof Body>) {
-  if (body.kind === "notes") return { notes: body.notes };
+/** Built once per day and shared, so everyone plays the same level. */
+const dailyRound = unstable_cache(
+  async (day: string) => buildRound({ notes: topicOfDay(day).notes, count: 6 }, () => {}),
+  ["daily-round-v1"],
+  { revalidate: 172_800 },
+);
+
+type Making = (emit: (event: RoundEvent) => void, signal: AbortSignal) => Promise<Round>;
+
+function prepare(body: z.infer<typeof Body>): Making {
+  if (body.kind === "daily")
+    return (emit) => {
+      emit({ type: "stage", stage: "draft", message: "Opening today's campus" });
+      return dailyRound(dayKey());
+    };
+  const source = sourceOf(body);
+  return (emit, signal) => buildRound(source, emit, signal);
+}
+
+function sourceOf(body: Exclude<z.infer<typeof Body>, { kind: "daily" }>) {
+  if (body.kind === "notes") return { notes: body.notes, count: body.count };
   if (body.kind === "topic") {
     const topic = TOPICS.find((t) => t.id === body.topicId);
     if (!topic) throw new AppError(400, "That topic does not exist.");
-    return { notes: topic.notes };
+    return { notes: topic.notes, count: body.count };
   }
   const previous = body.sealed.map((s) => unseal(s, "question"));
   return { notes: previous.map((p) => `${p.quote}\n${p.idealAnswer}`).join("\n\n"), previous };
@@ -36,8 +61,8 @@ function sourceOf(body: z.infer<typeof Body>) {
 export async function POST(req: Request) {
   try {
     provider();
-    limit(req, "round", 12);
-    const source = sourceOf(await readBody(req, Body));
+    limit(req, "round", 30);
+    const make = prepare(await readBody(req, Body));
     const encoder = new TextEncoder();
     const stop = new AbortController();
     const signal = AbortSignal.any([req.signal, stop.signal]);
@@ -48,7 +73,7 @@ export async function POST(req: Request) {
           if (!signal.aborted) controller.enqueue(encoder.encode(`${JSON.stringify(event)}\n`));
         };
         try {
-          emit({ type: "round", round: await buildRound(source, emit, signal) });
+          emit({ type: "round", round: await make(emit, signal) });
         } catch (err) {
           if (!signal.aborted) emit({ type: "error", message: publicError(err).message });
         }
