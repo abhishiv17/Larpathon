@@ -5,14 +5,14 @@ import { PLACES, placeAt, type StationId } from "@/game/map";
 import { finish, liveScore } from "@/game/result";
 import { play as playSound } from "@/game/sound";
 import { fuseLeft, LINES, restingMood, type Line } from "@/game/tikku";
-import type { EncounterStep, HudProps, LoadingProps, Mode, RunResult } from "@/game/ui-types";
+import type { EncounterStep, HudProps, LoadingProps, Mode, RapidProps, RunResult } from "@/game/ui-types";
 import {
   askArjun, askMeera, changeFocus, clockText, createWorld, EXAM_AT, examPages, explainCost, explained, feelsReady,
-  judgedKabir, nearest, resume, skim, SLEEPS_ALLOWED, spend, type World, type WorldEvent,
+  judgedKabir, nearest, RAPID_NEEDS, rapidCall, rapidPages, rapidSeconds, resume, skim, SLEEPS_ALLOWED, spend, startRapid, type World, type WorldEvent,
 } from "@/game/world";
 import { WorldCanvas } from "@/game/world-canvas";
 import type {
-  AnswerResponse, KabirClaim, KabirResult, Outcome, ProbeResponse, Question, Round, RoundRequest, SkimResponse, Stake,
+  AnswerResponse, KabirClaim, KabirResult, Outcome, ProbeResponse, Question, RapidCard, RapidDeck, Round, RoundRequest, SkimResponse, Stake,
 } from "@/lib/types";
 import { EncounterPanel } from "./encounter-panel";
 import { buildRound, errorMessage, post } from "./game-data";
@@ -20,6 +20,7 @@ import { Hud } from "./hud";
 import { KabirPanel } from "./kabir-panel";
 import { LoadingScreen } from "./loading-screen";
 import { PausePanel, PlacePanel } from "./place-panel";
+import { RapidPanel } from "./rapid-panel";
 import { ResultScreen } from "./result-screen";
 import { TitleScreen } from "./title-screen";
 
@@ -29,6 +30,7 @@ type Panel =
   | { kind: "encounter"; source: "page" | "doubt" | "exam"; page: number; step: EncounterStep; probeSealed?: string }
   | { kind: "kabir"; page: number; claim: KabirClaim; result: (KabirResult & { consequence: string }) | null }
   | { kind: "place"; station: StationId }
+  | { kind: "rapid"; cards: RapidCard[]; at: number; right: number; result: RapidProps["result"] }
   | { kind: "pause" };
 type Screen = "title" | "loading" | "world" | "exam" | "result";
 type Saved = { best: Record<Mode, number | null>; notes: string; muted: boolean };
@@ -422,7 +424,24 @@ export function Game({ topics, daily, initialMode }: {
     setPanel({ ...panel, result: { ...res, consequence } });
   });
 
-  function placeProps(station: Extract<Panel, { kind: "place" }>["station"], { world }: Run) {
+  const dealRapid = ({ world, round }: Run) => attempt(async () => {
+    const { cards } = await post<RapidDeck>("/api/rapid", { sealed: rapidPages(world).map((p) => round.questions[p].sealed) });
+    startRapid(world);
+    setPanel({ kind: "rapid", cards, at: 0, right: 0, result: null });
+  });
+
+  /** `trust` is null when the fuse ran out: the card is lost, but you still see why. */
+  const callRapid = (trust: boolean | null) => attempt(async () => {
+    if (panel?.kind !== "rapid" || panel.result || !run) return;
+    const res = await post<KabirResult>("/api/kabir", { sealed: panel.cards[panel.at].sealed, trust: trust ?? true });
+    const correct = trust !== null && res.correct;
+    rapidCall(run.world, correct);
+    sound(correct ? "green" : "wrong");
+    setPanel({ ...panel, right: panel.right + (correct ? 1 : 0), result: { correct, late: trust === null, wasBluff: res.wasBluff, truth: res.truth } });
+  });
+
+  function placeProps(station: Extract<Panel, { kind: "place" }>["station"], current: Run) {
+    const { world } = current;
     const { cost } = world.rules;
     if (station === "kabir") return { title: "Kabir", body: "“Bro, I’m sleeping. We’ve got this.” He has nothing more to tell you.", actions: [] };
     if (station === "meera")
@@ -431,12 +450,21 @@ export function Game({ topics, daily, initialMode }: {
         body: world.buddy
           ? "“I’m right behind you.”"
           : world.meeraLeft ? "“I’ve studied nothing.” She has studied everything. She’ll walk with you if you wait while she packs." : "“Go. You know more than you think.”",
-        actions: world.buddy || !world.meeraLeft ? [] : [{
-          label: "Walk together",
-          detail: `Doubts keep their distance for 25 seconds. Costs ${cost.friend} minutes`,
-          disabled: false,
-          onClick: () => { askMeera(world); closePanel(); say(LINES.meera); },
-        }],
+        actions: [
+          ...(world.buddy || !world.meeraLeft ? [] : [{
+            label: "Walk together",
+            detail: `Doubts keep their distance for 25 seconds. Costs ${cost.friend} minutes`,
+            disabled: false,
+            onClick: () => { askMeera(world); closePanel(); say(LINES.meera); },
+          }]),
+          ...(!world.rapidLeft ? [] : [{
+            label: "Rapid fire",
+            detail: rapidPages(world).length < RAPID_NEEDS ? `Find ${RAPID_NEEDS} pages first, then she’ll quiz you on them`
+              : `True or bluff, before the fuse runs out. Win focus and points. Costs ${cost.friend} minutes`,
+            disabled: busy || rapidPages(world).length < RAPID_NEEDS,
+            onClick: () => void dealRapid(current),
+          }]),
+        ],
       };
     if (station === "arjun")
       return {
@@ -527,7 +555,13 @@ export function Game({ topics, daily, initialMode }: {
         <KabirPanel concept={run.round.questions[panel.page].concept} prompt={run.round.questions[panel.page].prompt} claim={panel.claim.claim} result={panel.result}
           busy={busy} error={error} onTrust={() => judge(true)} onBluff={() => judge(false)} onLeave={closePanel} />
       )}
-      {panel?.kind === "place" && <PlacePanel {...placeProps(panel.station, run)} onLeave={closePanel} />}
+      {panel?.kind === "rapid" && (
+        <RapidPanel card={panel.cards[panel.at] ?? null} index={panel.at} total={panel.cards.length} right={panel.right}
+          combo={run.world.combo} bestCombo={run.world.bestCombo} seconds={rapidSeconds(run.world.combo)} minutes={run.world.minutes}
+          result={panel.result} busy={busy} error={error} onCall={callRapid} onLeave={closePanel}
+          onNext={() => { setError(""); setPanel({ ...panel, at: panel.at + 1, result: null }); }} />
+      )}
+      {panel?.kind === "place" && <PlacePanel {...placeProps(panel.station, run)} error={error} onLeave={closePanel} />}
       {panel?.kind === "pause" && <PausePanel onResume={closePanel} onQuit={home} />}
     </div>
   );

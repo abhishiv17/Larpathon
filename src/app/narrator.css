@@ -39,6 +39,12 @@
 .title-intro > .narrator { margin-bottom: 1rem; }
 .loading-say { border-top: var(--line); padding-top: .75rem; }
 
+/* Rapid fire */
+.panel .kabir-claim.rapid-claim { font-size: clamp(1.05rem, 3vw, 1.35rem); }
+.rapid-calls { display: grid; grid-template-columns: 1fr 1fr; gap: .65rem; }
+.rapid-calls .button { min-height: 3.4rem; justify-content: center; font-size: 1.15rem; }
+.rapid-total strong { font-size: 2rem; }
+
 @keyframes narrator-pop { from { transform: scale(.85); } }
 
 @media (max-width: 600px) {

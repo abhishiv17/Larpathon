@@ -81,6 +81,11 @@ export type World = {
   /** Arjun has the guards holding every light green until then. */
   greenUntil: number;
   meeraLeft: number;
+  /** Rapid Fire with Meera: rounds left, right calls in a row, the best such run, and points won. */
+  rapidLeft: number;
+  combo: number;
+  bestCombo: number;
+  rapidPoints: number;
   arjunLeft: number;
   chaiLeft: number;
   kabirLeft: number;
@@ -169,6 +174,10 @@ export function createWorld(mode: Mode, seed: string, pageCount: number): World 
     rush: false,
     buddy: null,
     greenUntil: 0,
+    rapidLeft: mode === "hour" ? 1 : 2,
+    combo: 0,
+    bestCombo: 0,
+    rapidPoints: 0,
     meeraLeft: mode === "hour" ? 1 : 2,
     arjunLeft: mode === "hour" ? 1 : 2,
     chaiLeft: 3,
@@ -296,6 +305,33 @@ export function askMeera(w: World): void {
   w.meeraLeft--;
   spend(w, w.rules.cost.friend);
   w.buddy = { ...STATIONS.meera, until: w.time + HELP_SECONDS };
+}
+
+/** Only pages already found: rapid fire practises what you have read, it does not give away what you have not. */
+export function rapidPages(w: World): number[] {
+  return w.pages.filter((p) => p.state !== "missing").map((p) => p.index);
+}
+export const RAPID_NEEDS = 2;
+
+export function startRapid(w: World): void {
+  w.rapidLeft--;
+  w.combo = 0;
+  w.bestCombo = 0;
+  spend(w, w.rules.cost.friend);
+}
+
+/** Each right call in a row is worth more, up to five. */
+export function rapidCall(w: World, right: boolean): void {
+  w.combo = right ? w.combo + 1 : 0;
+  w.bestCombo = Math.max(w.bestCombo, w.combo);
+  if (!right) return;
+  w.rapidPoints += 5 * Math.min(5, w.combo);
+  changeFocus(w, 5);
+}
+
+/** Seconds to call a card. A streak makes Meera deal faster, but there is always time to read. */
+export function rapidSeconds(combo: number): number {
+  return Math.max(9, 14 - combo);
 }
 
 /** Arjun knows the guards. */

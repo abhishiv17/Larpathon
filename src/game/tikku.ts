@@ -26,6 +26,11 @@ export const LINES = {
   jammed: line("worried", "We’re stuck, and your focus is leaking. Find a gap."),
   rush: line("frantic", "That’s the bell. Everyone’s going. Why aren’t we going?"),
   meera: line("proud", "Meera’s here. Doubts don’t like company. I do."),
+  rapid: (combo: number) => line("proud", combo < 2 ? "Right. Keep going." : `${combo} in a row! Don’t think about it.`),
+  rapidWrong: line("worried", "Not that one. Read why, then go again."),
+  rapidLate: line("ringing", "Too slow! That was my whole fuse."),
+  rapidDone: (right: number, total: number) => right === total ? line("proud", "All of them. Meera is quietly impressed.")
+    : right * 2 >= total ? line("calm", `${right} of ${total}. You know which ones to fix.`) : line("suspicious", `${right} of ${total}. And you felt ready, didn’t you?`),
   alone: line("calm", "She’s off to revise. Just us again."),
   arjun: line("proud", "All green for 25 seconds. Don’t stop to thank anyone."),
   chai: line("proud", "Hot, sweet, necessary. Back to work."),

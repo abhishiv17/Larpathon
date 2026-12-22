@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { isSolid, MAP_H, MAP_W, SHORTCUTS, SIGNALS, START, STATIONS } from "../src/game/map.ts";
 import { lightAt, REGULARS, WALK } from "../src/game/rush.ts";
-import { askArjun, askMeera, clockText, createWorld, examPages, explained, EXAM_AT, feelsReady, judgedKabir, nearest, skim, step } from "../src/game/world.ts";
+import { askArjun, askMeera, clockText, createWorld, examPages, explained, EXAM_AT, feelsReady, judgedKabir, nearest, rapidCall, rapidPages, rapidSeconds, skim, startRapid, step } from "../src/game/world.ts";
 import type { Mode } from "../src/game/ui-types.ts";
 
 const still = { x: 0, y: 0 };
@@ -208,4 +208,21 @@ test("Arjun turns every light green, for a price", () => {
   askArjun(w);
   assert.equal(w.minutes - before, w.rules.cost.friend);
   assert.ok(!step(w, { x: 1, y: 0 }, 0.03).includes("stopped"));
+});
+
+test("rapid fire only covers pages you found, pays streaks, and stays readable", () => {
+  const w = createWorld("hour", "a", 3);
+  assert.deepEqual(rapidPages(w), []);
+  skim(w, 1);
+  explained(w, 2, true);
+  assert.deepEqual(rapidPages(w), [1, 2]);
+  const before = w.minutes;
+  startRapid(w);
+  assert.equal(w.minutes - before, w.rules.cost.friend);
+  w.focus = 50;
+  [true, true, false, true].forEach((right) => rapidCall(w, right));
+  assert.equal(w.rapidPoints, 5 + 10 + 5);
+  assert.equal(w.bestCombo, 2);
+  assert.equal(w.focus, 65);
+  assert.ok(rapidSeconds(0) > rapidSeconds(3) && rapidSeconds(99) === 9);
 });

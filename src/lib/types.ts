@@ -73,6 +73,10 @@ export type KabirRequest = { sealed: string } | { sealed: string; trust: boolean
 export type KabirClaim = { claim: string; sealed: string };
 export type KabirResult = { correct: boolean; wasBluff: boolean; truth: string };
 
+/** POST /api/rapid with the keys of pages already found: claims to call true or bluff, judged by /api/kabir. */
+export type RapidCard = { prompt: string; claim: string; sealed: string };
+export type RapidDeck = { cards: RapidCard[] };
+
 export type ApiError = { error: string };
 
 /** One finished question, kept in the browser. */

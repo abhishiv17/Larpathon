@@ -4,7 +4,13 @@ import { fuseLeft, LINES, restingMood, resultLine } from "../src/game/tikku.ts";
 import { createWorld, EXAM_AT, explained, skim } from "../src/game/world.ts";
 
 test("Tikku keeps to its own rules: 12 words at most, and never threatening", () => {
-  const spoken = Object.values(LINES).flatMap((l) => (typeof l === "function" ? [0, 0.3, 0.6, 0.99, 90].map((n) => l(n < 1 && l !== LINES.ping ? 12 : l === LINES.ping ? n % 1 : n)) : [l]));
+  const { ping, asleep, stopped, green, rapid, rapidDone, ...fixed } = LINES;
+  const spoken = [
+    ...Object.values(fixed),
+    ...[0, 0.3, 0.6, 0.99].map(ping),
+    asleep(90), stopped(12), green(4), rapid(1), rapid(8),
+    rapidDone(8, 8), rapidDone(5, 8), rapidDone(1, 8),
+  ];
   for (const felt of [0, 33, 67, 100]) for (const actual of [0, 33, 67, 100]) spoken.push(resultLine(felt, actual));
   for (const { text } of spoken) {
     assert.ok(text.split(/\s+/).length <= 12, text);

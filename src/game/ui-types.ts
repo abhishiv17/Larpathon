@@ -91,10 +91,32 @@ export type KabirProps = {
   onLeave: () => void;
 };
 
+export type RapidProps = {
+  /** null once every card is done. */
+  card: { prompt: string; claim: string } | null;
+  index: number;
+  total: number;
+  combo: number;
+  bestCombo: number;
+  right: number;
+  /** Seconds to call this card. */
+  seconds: number;
+  minutes: number;
+  /** `late` means the fuse ran out. */
+  result: { correct: boolean; late: boolean; wasBluff: boolean; truth: string } | null;
+  busy: boolean;
+  error: string;
+  /** null when the time ran out. */
+  onCall: (trust: boolean | null) => void;
+  onNext: () => void;
+  onLeave: () => void;
+};
+
 export type PlaceProps = {
   title: string;
   body: string;
   actions: { label: string; detail: string; disabled: boolean; onClick: () => void }[];
+  error: string;
   onLeave: () => void;
 };
 

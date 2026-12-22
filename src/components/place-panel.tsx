@@ -1,9 +1,9 @@
 "use client";
 
 import type { PauseProps, PlaceProps } from "@/game/ui-types";
-import { Panel } from "./game-ui";
+import { ErrorNotice, Panel } from "./game-ui";
 
-export function PlacePanel({ title, body, actions, onLeave }: PlaceProps) {
+export function PlacePanel({ title, body, actions, error, onLeave }: PlaceProps) {
   return (
     <Panel title={title} onDismiss={onLeave}>
       <p>{body}</p>
@@ -17,6 +17,7 @@ export function PlacePanel({ title, body, actions, onLeave }: PlaceProps) {
           ))}
         </div>
       )}
+      {error && <ErrorNotice message={error} />}
       <div className="actions"><button type="button" className="button" onClick={onLeave}>Leave</button></div>
     </Panel>
   );

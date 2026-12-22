@@ -18,10 +18,10 @@ function lerp([x1, y1]: Point, [x2, y2]: Point, t: number): Point {
 
 function fuseShape(t: number) {
   // Subdivide the curve so the spark stays at the cut end of the wick.
-  const start = [47, 36] as const;
+  const start = [46, 30] as const;
   const bend = [53, 13] as const;
   const curl = [16, 29] as const;
-  const end = [31, 11] as const;
+  const end = [29, 16] as const;
   const first = lerp(start, bend, t);
   const middle = lerp(bend, curl, t);
   const last = lerp(curl, end, t);
@@ -70,8 +70,8 @@ export function Tikku({ mood, fuse, minutes, size }: TikkuProps) {
             <path d="m41 43-3-9q-1-2 2-3l12-3q3 0 4 2l4 10Z" />
           </g>
           <g className="tikku-body">
-            <ellipse className="tikku-shadow" cx="62" cy="75" rx="40" ry="33" />
-            <ellipse cx="60" cy="72" rx="40" ry="33" />
+            <ellipse className="tikku-shadow" cx="62" cy="72" rx="40" ry="35" />
+            <ellipse cx="60" cy="69" rx="40" ry="35" />
           </g>
           <g className="tikku-clock">
             <circle cx="60" cy="83" r="19" />

@@ -4,7 +4,7 @@
 
 The night before an exam I reread my notes, feel ready, and go blank in the hall. In 9 AM you explore a campus at night, collect pages of your own notes, and choose: skim them, which feels great, or explain them, which works. Whatever you only think you know comes back as a Doubt and hunts you. At 9 AM the professor asks about your weakest pages.
 
-- **Play:** _link coming_ (the homepage explains the game; `/play` goes straight in)
+- **Play:** https://larpathon-rho.vercel.app (the homepage explains the game; `/play` goes straight in)
 - **Video:** _link coming_
 
 Made for Larpathon, 22 December 2026. Problem statement: *Turn Your Real Problem Into a Playable Game.*
@@ -24,6 +24,7 @@ Move with WASD, the arrow keys, or by dragging. Press E, or tap the button, to a
 | **Guards' lights** | Run a red and you're stopped. Catch greens in a row and you speed up |
 | **Rush hour** | Near the end everyone heads for the exam hall. Getting stuck in the crowd drains focus |
 | **Back doors** | Skip the corridor, if you can get past the dog |
+| **Rapid fire** | Meera deals claims from pages you've found. True or bluff, before Tikku's fuse burns out. Streaks pay more |
 | **Meera and Arjun** | She keeps Doubts away for a while. He gets every light turned green. Both cost time |
 
 Fall asleep three times and you sleep until the exam.
@@ -67,7 +68,7 @@ We tested the backups before trusting them. `gpt-oss-20b` gave full marks to an 
 | Fairly sure | +2 | 0 | −2 |
 | Certain | +3 | −2 | −6 |
 
-Being honest about how sure you are is the best strategy, and a test proves it. Run score: 100 per page learned, 50 per Doubt faced, 25 per good read of Kabir, 25 for each extra green light in your best streak, 20 per answer point, and 3 per percent on the exam. The **LARP score** is how much you claimed to know but didn't prove.
+Being honest about how sure you are is the best strategy, and a test proves it. Run score: 100 per page learned, 50 per Doubt faced, 25 per good read of Kabir, 25 for each extra green light in your best streak, up to 25 per right call in Rapid fire, 20 per answer point, and 3 per percent on the exam. The **LARP score** is how much you claimed to know but didn't prove.
 
 ## Run it
 
