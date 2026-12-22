@@ -1,5 +1,7 @@
 "use client";
 
+import { useGSAP } from "@gsap/react";
+import gsap from "gsap";
 import { useEffect, useRef, useState } from "react";
 import type { Mode, ResultProps } from "@/game/ui-types";
 import { STAKES } from "@/lib/score";
@@ -14,6 +16,25 @@ const modeLabels: Record<Mode, string> = {
   hour: "Last Hour",
   daily: "Daily Campus",
 };
+
+/** Seconds between "Felt ready" filling up and "Actually ready" starting. The silence is the twist. */
+const HOLD = 0.7;
+
+/** Rolls a gauge from 0 to its value. Writes to the DOM, so React's own value is where it ends. */
+function countUp(tl: gsap.core.Timeline, gauge: Element | null, to: number, duration: number, ease: string, at: number | string) {
+  const meter = gauge?.querySelector("meter");
+  const label = gauge?.querySelector("strong");
+  if (!meter || !label) return;
+  // React renders `{value}%` as two text nodes; change only the number so React keeps its node.
+  const digits = label.firstChild?.nodeType === Node.TEXT_NODE ? label.firstChild : null;
+  const show = (v: number) => {
+    meter.value = v;
+    if (digits) digits.nodeValue = String(Math.round(v));
+  };
+  const n = { v: 0 };
+  show(0);
+  tl.to(n, { v: to, duration, ease, onUpdate: () => show(n.v) }, at);
+}
 
 function ReviewGroup({ label, outcomes }: { label: string; outcomes: Outcome[] }) {
   if (!outcomes.length) return null;
@@ -50,6 +71,36 @@ export function ResultScreen({ mode, topic, result, best, isBest, onAgain, onHom
   const { feltReady, actuallyReady, grade, larp, larpTitle, score, learned, total, banished, exam, outcomes } = result;
   const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "manual">("idle");
   const shareField = useRef<HTMLTextAreaElement>(null);
+  const root = useRef<HTMLElement>(null);
+
+  useGSAP(() => {
+    const mm = gsap.matchMedia();
+    // With reduced motion the screen simply shows the result.
+    mm.add("(prefers-reduced-motion: no-preference)", () => {
+      const q = gsap.utils.selector(root);
+      const tl = gsap.timeline({ delay: 0.25 });
+      gsap.set(q(".grade, .result-stats > div, .result-actions"), { autoAlpha: 0 });
+      gsap.set(q(".result-truth"), { opacity: 0 }); // Not autoAlpha: screen readers read the whole headline at once.
+      countUp(tl, q(".gauge-claimed")[0], feltReady, 0.9, "power3.out", 0); // confident and quick
+      countUp(tl, q(".gauge-proven")[0], actuallyReady, 1.6, "power1.inOut", `>+${HOLD}`); // slow, honest
+      tl.to(q(".result-truth"), { opacity: 1, duration: 0.4 }, ">-0.1")
+        .fromTo(q(".grade"), { autoAlpha: 0, scale: 1.7, rotate: -8 },
+          { autoAlpha: 1, scale: 1, rotate: 0, duration: 0.45, ease: "back.out(2.4)" }, "<")
+        .fromTo(q(".result-stats > div"), { y: 12 }, { autoAlpha: 1, y: 0, duration: 0.35, stagger: 0.07, ease: "power2.out" }, ">-0.1")
+        .to(q(".result-actions"), { autoAlpha: 1, duration: 0.3 }, "<0.15");
+      // Any click or key skips to the end, but not a key still held from the last answer.
+      const el = root.current;
+      const skip = (e: Event) => {
+        if (!(e instanceof KeyboardEvent && e.repeat)) tl.progress(1);
+      };
+      el?.addEventListener("pointerdown", skip);
+      el?.addEventListener("keydown", skip);
+      return () => {
+        el?.removeEventListener("pointerdown", skip);
+        el?.removeEventListener("keydown", skip);
+      };
+    });
+  }, { scope: root });
   const shareText = [
     `9 AM | ${modeLabels[mode]} | ${topic}`,
     `Felt ready ${feltReady}% | Actually ready ${actuallyReady}% | Grade ${grade}`,
@@ -79,11 +130,11 @@ export function ResultScreen({ mode, topic, result, best, isBest, onAgain, onHom
   }
 
   return (
-    <section className="screen result-screen" aria-labelledby="result-heading" onKeyDown={preventRepeatActivation}>
+    <section ref={root} className="screen result-screen" aria-labelledby="result-heading" onKeyDown={preventRepeatActivation}>
       <header className="result-heading">
         <p className="eyebrow mono">{modeLabels[mode]} · {topic}</p>
         <h1 id="result-heading" tabIndex={-1} data-focus>
-          You felt {feltReady}% ready. You were {actuallyReady}%.
+          You felt {feltReady}% ready. <span className="result-truth">You were {actuallyReady}%.</span>
         </h1>
         <Narrator size="large" {...resultLine(feltReady, actuallyReady)} fuse={0} minutes={EXAM_AT} />
       </header>

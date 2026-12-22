@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { drawMap, drawWorld, type Stick } from "./draw";
+import { createJuice, react } from "./juice";
 import { step, type World, type WorldEvent } from "./world";
 
 const KEYS: Record<string, [number, number]> = {
@@ -33,6 +34,7 @@ export function WorldCanvas({ world, paused, onEvents, onTick, onAction }: {
     const dark = document.createElement("canvas");
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
     const held = new Set<string>();
+    const juice = createJuice();
     const view = { width: 1, height: 1, dpr: 1 };
     let stick: (NonNullable<Stick> & { id: number }) | null = null;
     let frame = 0, last = performance.now(), ticked = 0;
@@ -51,6 +53,7 @@ export function WorldCanvas({ world, paused, onEvents, onTick, onAction }: {
       frame = requestAnimationFrame(loop);
       const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
       last = now;
+      let events: WorldEvent[] = [];
       if (live.current.paused) {
         held.clear();
         stick = null;
@@ -60,10 +63,12 @@ export function WorldCanvas({ world, paused, onEvents, onTick, onAction }: {
           input.x += KEYS[code][0];
           input.y += KEYS[code][1];
         }
-        const events = step(world, input, dt);
+        events = step(world, input, dt);
         if (events.length) live.current.onEvents(events);
       }
-      drawWorld(c, view, map, dark, world, stick, calm.matches);
+      // Runs while paused too: a page you skim in a panel bursts the moment the panel closes.
+      react(juice, world, events, dt, calm.matches, live.current.paused);
+      drawWorld(c, view, map, dark, world, stick, calm.matches, juice);
       if (now - ticked > 120) {
         ticked = now;
         live.current.onTick();

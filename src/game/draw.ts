@@ -1,4 +1,5 @@
 import { DOORS, FURNITURE, MAP_H, MAP_W, PLACES, placeAt, SHORTCUTS, SIGNALS, STATIONS, type FurnitureKind, type PlaceId } from "./map.ts";
+import { drawBits, shakeOffset, type Juice } from "./juice.ts";
 import { chatter, REGULARS } from "./rush.ts";
 import { EXAM_AT, lightNow, nearest, type World } from "./world.ts";
 
@@ -158,7 +159,12 @@ function figure(c: CanvasRenderingContext2D, x: number, y: number, s: number, ho
   c.beginPath();
   c.ellipse(0, s * 0.34, s * 0.3, s * 0.11, 0, 0, 7);
   c.fill();
-  c.translate(0, -Math.abs(bob) * s * 0.07);
+  // Squash and stretch: tall at the top of each step, squat as the foot lands.
+  // Scaled from the feet, so a squat figure stays on the ground.
+  const lift = Math.abs(bob), squash = bob === 0 ? 1 : 1 + (lift - 0.5) * 0.12;
+  c.translate(0, s * 0.33);
+  c.scale(1 / squash, squash);
+  c.translate(0, -s * 0.33 - lift * s * 0.07);
   c.scale(facing, 1);
   c.strokeStyle = INK;
   c.lineWidth = Math.max(1.5, s * 0.05);
@@ -270,16 +276,18 @@ export function drawWorld(
   w: World,
   stick: Stick,
   calmMotion: boolean,
+  juice?: Juice,
 ) {
   const { width, height, dpr } = view;
   if (width < 1 || height < 1) return; // Next hides pages you leave, which shrinks them to nothing.
   const s = tileSize(view);
   const camera = (at: number, size: number, limit: number) =>
     limit * s <= size ? (limit * s - size) / 2 : Math.max(0, Math.min(limit * s - size, at * s - size / 2));
-  const cx = camera(w.player.x, width, MAP_W);
+  const [ox, oy] = juice ? shakeOffset(juice, s, w.time) : [0, 0];
+  const cx = camera(w.player.x, width, MAP_W) + ox;
   // On phones the clock and Tikku fill the top, so the view may slide past the map's edge to keep you below them.
   const covered = view.tile === undefined && width < 700 ? 205 : 0;
-  const cy = Math.min(camera(w.player.y, height, MAP_H), Math.max(-covered, w.player.y * s - height / 2));
+  const cy = Math.min(camera(w.player.y, height, MAP_H), Math.max(-covered, w.player.y * s - height / 2)) + oy;
   const sx = (x: number) => x * s - cx, sy = (y: number) => y * s - cy;
   const t = calmMotion ? 0 : w.time;
 
@@ -431,6 +439,7 @@ export function drawWorld(
     doubt(c, sx(q.x), sy(q.y), s, t + q.page, w.time < q.calmUntil);
     if (target?.kind === "doubt" && target.page === q.page) ring(q.x, q.y, 0.68, LIME);
   }
+  if (juice) drawBits(c, juice, sx, sy, s);
 
   // Arrows at the edge point to pages and Doubts off screen.
   const edge = 26;
