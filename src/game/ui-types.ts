@@ -1,0 +1,119 @@
+import type { Outcome, PipelineStats, RoundRequest, Stage, Stake } from "@/lib/types";
+
+/** Props for every screen and panel. game.tsx owns all state; components only draw it. */
+
+export type Mode = "night" | "hour" | "daily";
+
+export type TitleProps = {
+  topics: { id: string; title: string; subject: string }[];
+  /** Today's topic title, for the daily mode. */
+  dailyTopic: string;
+  notes: string;
+  best: Record<Mode, number | null>;
+  onNotes: (notes: string) => void;
+  /** Daily ignores the request and always uses today's topic. */
+  onStart: (mode: Mode, request: RoundRequest) => void;
+};
+
+export type LoadingProps = {
+  /** "campus" builds the run, "exam" writes the professor's paper. */
+  scene: "campus" | "exam";
+  stage: Stage | null;
+  stats: PipelineStats | null;
+  message: string;
+  /** Exam only: the weak spots the professor has noticed. */
+  concepts: string[];
+  error: string;
+  onRetry: () => void;
+  onBack: () => void;
+};
+
+export type HudProps = {
+  clock: string;
+  /** Under an hour to the exam. */
+  late: boolean;
+  focus: number;
+  feelsReady: number;
+  pages: { state: "missing" | "skimmed" | "learned" | "doubt"; concept: string }[];
+  place: string;
+  score: number;
+  /** What pressing E (or the on-screen button) does right now. */
+  action: string | null;
+  toast: { id: number; text: string; tone: "good" | "bad" | "plain" } | null;
+  muted: boolean;
+  onAction: () => void;
+  onMute: () => void;
+  onPause: () => void;
+};
+
+export type EncounterStep =
+  | { kind: "choose"; skimMinutes: number; explainMinutes: number }
+  | { kind: "skimmed"; quote: string }
+  | { kind: "answer"; prompt: string; draft: string }
+  | { kind: "probe"; prompt: string; firstAnswer: string; probe: string; draft: string }
+  | { kind: "verdict"; outcome: Outcome; consequence: string };
+
+export type EncounterProps = {
+  /** A page on the floor, a Doubt being faced, or the professor's exam. */
+  source: "page" | "doubt" | "exam";
+  concept: string;
+  /** Exam only. */
+  progress: { index: number; total: number } | null;
+  step: EncounterStep;
+  busy: boolean;
+  error: string;
+  onSkim: () => void;
+  onExplain: () => void;
+  onDraft: (draft: string) => void;
+  onStake: (stake: Stake) => void;
+  onProbe: () => void;
+  onContinue: () => void;
+  /** null when walking away is not allowed (exam, or mid cross-examination). */
+  onLeave: (() => void) | null;
+};
+
+export type KabirProps = {
+  concept: string;
+  claim: string;
+  result: { correct: boolean; wasBluff: boolean; truth: string; consequence: string } | null;
+  busy: boolean;
+  error: string;
+  onTrust: () => void;
+  onBluff: () => void;
+  onLeave: () => void;
+};
+
+export type PlaceProps = {
+  title: string;
+  body: string;
+  actions: { label: string; detail: string; disabled: boolean; onClick: () => void }[];
+  onLeave: () => void;
+};
+
+export type PauseProps = { onResume: () => void; onQuit: () => void };
+
+export type RunResult = {
+  /** What the meter said when the exam began, 0-100. */
+  feltReady: number;
+  /** What the exam proved, 0-100. */
+  actuallyReady: number;
+  grade: string;
+  larp: number;
+  larpTitle: string;
+  score: number;
+  learned: number;
+  total: number;
+  banished: number;
+  outcomes: Outcome[];
+  exam: Outcome[];
+};
+
+export type ResultProps = {
+  mode: Mode;
+  topic: string;
+  result: RunResult;
+  best: number;
+  isBest: boolean;
+  onAgain: () => void;
+  onHome: () => void;
+};
