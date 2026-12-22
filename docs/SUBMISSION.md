@@ -66,15 +66,4 @@ The full form, story and image order are in `docs/DEVPOST.md`.
 
 ## 6. The 90-second video
 
-| Time | Show |
-|---|---|
-| 0-10s | You, or your voice: "Night before the exam. I reread my notes. I feel ready." Title screen |
-| 10-20s | Level being built: AI writes, checks quotes, sits its own test |
-| 20-35s | Walk out, skim a page. Meter jumps. Something starts following you |
-| 35-55s | Doubt closes in. Face it, say "certain", get cross-examined |
-| 55-62s | Kabir explains something, very confidently. Call his bluff |
-| 62-72s | Rush hour: the bell, the crowd, a run of green lights |
-| 72-82s | Exam hall, then the result: felt ready against actually ready |
-| 82-90s | "Rereading feels like learning. 9 AM shows you the difference." |
-
-Record the level build once and cut the wait. Submit a logged-out check of every link.
+Script, shots and upload steps are in `docs/VIDEO.md`.
