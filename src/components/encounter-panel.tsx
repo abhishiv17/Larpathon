@@ -63,13 +63,13 @@ export function EncounterPanel({
                   <button key={stake} type="button" className={`button stake stake-${stake}`}
                     disabled={busy || !step.draft.trim()} onClick={() => onStake(stake)}
                     aria-keyshortcuts={`Control+${stake} Meta+${stake}`}>
-                    <span><strong>{label}</strong> <kbd>{stake}</kbd></span>
+                    <span><strong>{label}</strong> <kbd className="for-mouse">{stake}</kbd></span>
                     <small>{signed(payoff.right)} right · {signed(payoff.partial)} partial · {signed(payoff.wrong)} wrong</small>
                   </button>
                 );
               })}
             </div>
-            <p className="field-meta">Ctrl / Cmd + 1, 2, or 3 to submit.</p>
+            <p className="field-meta for-mouse">Ctrl / Cmd + 1, 2, or 3 to submit.</p>
           </fieldset>
         </>
       )}
